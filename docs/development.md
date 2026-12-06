@@ -27,8 +27,8 @@ The setup page can use `demo` to exercise approvals and tools offline.
 
 The workspace version in `Cargo.toml` is the only source of truth.
 
-- New feature: minor bump (`0.5.0` → `0.6.0`)
-- Fix/internal change: patch bump (`0.5.0` → `0.5.1`)
+- New feature: minor bump (`0.6.0` → `0.7.0`)
+- Fix/internal change: patch bump (`0.6.0` → `0.6.1`)
 - Breaking protocol/config: next minor + migration notes while pre-1.0
 
 Update `CHANGELOG.md`, `docs/protocol.md` examples and `docs/protocol.schema.json` when
@@ -62,7 +62,8 @@ applicable before the final verification.
    version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="typic") | .version')
    mkdir -p dist/typic-${version}
    cp target/release/typic dist/typic-${version}/
-   cp README.md LICENSE CHANGELOG.md dist/typic-${version}/
+   cp README.md LICENSE CHANGELOG.md install.sh dist/typic-${version}/
+   cp -r assets dist/typic-${version}/
    cp config/typic.example.toml dist/typic-${version}/config.example.toml
    tar -C dist -czf dist/typic-linux-x86_64.tar.gz typic-${version}
    cp dist/typic-linux-x86_64.tar.gz dist/typic-v${version}-x86_64-unknown-linux-gnu.tar.gz

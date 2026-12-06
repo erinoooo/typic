@@ -26,7 +26,7 @@ The script picks the archive for your architecture, verifies it against the rele
 | Variable | Meaning |
 |---|---|
 | `TYPIC_INSTALL_DIR` | install somewhere else, for example `/usr/local/bin` |
-| `TYPIC_VERSION` | install a specific release, for example `0.5.0` |
+| `TYPIC_VERSION` | install a specific release, for example `0.6.0` |
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/erinoooo/typic/main/install.sh |

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="Typic — less harness, more work.">
+  <rect width="1200" height="280" fill="#fbfbfa"/>
+  <text x="72" y="148" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="76" font-weight="700" letter-spacing="-3" fill="#1c1c1e">typic<tspan fill="#0f766e">▌</tspan></text>
+  <text x="74" y="202" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="22" fill="#6b6b6f">less harness, more work.</text>
+  <text x="1128" y="202" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="15" fill="#8a8f94">a quiet agent for your terminal</text>
+</svg>

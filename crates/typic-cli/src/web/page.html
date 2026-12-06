@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>Typic</title>
-<link rel="icon" href="data:,">
+<meta name="description" content="Typic is a quiet AI coding agent for your terminal. It works in your folder and asks before it changes anything.">
+<meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJUeXBpYyI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjMTYxNjE2Ii8+CiAgPHJlY3QgeD0iMSIgeT0iMSIgd2lkdGg9IjYyIiBoZWlnaHQ9IjYyIiBmaWxsPSJub25lIiBzdHJva2U9IiMzYTNhM2EiIHN0cm9rZS13aWR0aD0iMiIvPgogIDxyZWN0IHg9IjI5IiB5PSIxNyIgd2lkdGg9IjciIGhlaWdodD0iMzEiIGZpbGw9IiNlY2VjZWMiLz4KICA8cmVjdCB4PSIxOSIgeT0iMjYiIHdpZHRoPSIyNyIgaGVpZ2h0PSI2IiBmaWxsPSIjZWNlY2VjIi8+CiAgPHJlY3QgeD0iNDMiIHk9IjQzIiB3aWR0aD0iOSIgaGVpZ2h0PSI5IiBmaWxsPSIjNGViMGEwIi8+Cjwvc3ZnPg==">
 <style>
 /*
   WHO:      a developer who keeps Typic open beside their work, on a laptop, a wide screen or a phone
@@ -65,6 +68,7 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; posit
 /* ---------- sidebar ---------- */
 .side-top { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.6rem 0.4rem 1rem; }
 .wordmark { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; }
+.wordmark .cursor { color: var(--busy); }
 .nav { display: grid; padding: 0.2rem 0.5rem; gap: 1px; }
 .nav-item { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 2.25rem; padding: 0 0.6rem; border: 0; border-radius: 8px; background: none; text-align: left; color: var(--text); }
 .nav-item:hover { background: var(--hover); }
@@ -109,6 +113,9 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; posit
 #log { flex: 1; overflow-y: auto; min-height: 0; padding: 1rem 1.25rem 2rem; scroll-padding-bottom: 2rem; }
 .column { max-width: var(--column); margin: 0 auto; }
 .welcome { padding: 18vh 0 0; }
+.welcome .mark { font: 700 2rem var(--mono); letter-spacing: -0.04em; }
+.welcome .mark .cursor { color: var(--busy); }
+.welcome .tag { font: 0.9375rem var(--mono); margin: 0.15rem 0 2rem; }
 .welcome h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 0.4rem; }
 .welcome p { color: var(--dim); margin: 0 0 1rem; }
 .welcome button { border: 1px solid var(--line-strong); background: none; border-radius: 8px; min-height: 2.5rem; padding: 0 1rem; }
@@ -284,7 +291,7 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; posit
 <div class="app">
   <aside id="side" aria-label="Chats">
     <div class="side-top">
-      <span class="wordmark">typic</span>
+      <span class="wordmark">typic<span class="cursor">▌</span></span>
       <button class="icon-btn" id="close-side" aria-label="Hide the chat list" title="Hide the chat list"><svg class="icon"><use href="#i-side"/></svg></button>
     </div>
     <nav class="nav" aria-label="Chat actions">
@@ -975,7 +982,7 @@ async function openChatNow(id) {
     }
   }
   column().querySelectorAll(".steps").forEach((g) => { if (!g.querySelector(".failed")) g.open = false; });
-  if (!messages.length) welcome(`<h2>What should Typic do?</h2><p>It works in <code>${escapeHtml(session ? place(session.workspace) : "this folder")}</code> and asks before it changes anything.</p>`);
+  if (!messages.length) welcome(`<div class="mark">typic<span class="cursor">▌</span></div><p class="tag">less harness, more work.</p><h2>What should Typic do?</h2><p>It works in <code>${escapeHtml(session ? place(session.workspace) : "this folder")}</code> and asks before it changes anything.</p>`);
   state.call = null;
   if (session && session.busy) {
     // A reply is still running, perhaps waiting on a question; its events arrive from here

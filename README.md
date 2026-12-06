@@ -1,3 +1,9 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
+  <img src="assets/banner-dark.svg" alt="Typic — less harness, more work." width="100%">
+</picture>
+
 # Typic
 
 [![CI](https://github.com/erinoooo/typic/actions/workflows/ci.yml/badge.svg)](https://github.com/erinoooo/typic/actions/workflows/ci.yml)
@@ -5,12 +11,16 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org)
 
-Typic is a small, fast AI coding agent that can read and change files in the folder you are
-working in. It asks before it changes anything or runs a command.
+**A quiet AI coding agent for your terminal.**
 
-It is built as an independent service with an open protocol, an official terminal interface,
-a browser client, a headless mode, and an Agent Client Protocol adapter for editors. The
-binary is native Rust, starts in milliseconds, and keeps almost no idle footprint.
+Typic reads and changes files in the folder you are working in, runs commands in a sandbox, and
+asks before it does anything.
+
+It is one native binary with a service at its centre: the terminal interface, the browser
+client, headless mode, and the editor adapter all speak the same open protocol. There is no
+runtime to install, no index to build, and no background work when nothing is happening.
+
+The harness should not compete with the work. That is the whole design.
 
 ## Why Typic
 
@@ -50,7 +60,7 @@ curl -fsSL https://raw.githubusercontent.com/erinoooo/typic/main/install.sh | sh
 ```
 
 It installs the latest release to `~/.local/bin/typic` and verifies the published checksum.
-Set `TYPIC_INSTALL_DIR=/some/dir` to install elsewhere, or `TYPIC_VERSION=0.5.0` to pin a
+Set `TYPIC_INSTALL_DIR=/some/dir` to install elsewhere, or `TYPIC_VERSION=0.6.0` to pin a
 release.
 
 Or download the tarball yourself:
@@ -355,6 +365,7 @@ list moves into a drawer behind the Chats button, and a question docks above the
 - [Development and release process](docs/development.md)
 - [Protocol specification](docs/protocol.md)
 - [Roadmap](docs/roadmap.md)
+- [Identity and voice](docs/identity.md)
 - [Python and TypeScript clients](sdk/README.md)
 
 ## For developers

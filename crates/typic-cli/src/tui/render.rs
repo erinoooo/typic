@@ -586,7 +586,31 @@ fn draw_chat(frame: &mut Frame, area: Rect, chat: &ChatState, theme: Theme) {
     .areas(area);
 
     draw_header(frame, in_column(header), chat, theme);
-    draw_transcript(frame, body, chat, theme);
+    if chat_is_fresh(chat) && body.height >= 5 {
+        frame.render_widget(
+            Paragraph::new(vec![
+                Line::from(vec![
+                    Span::styled("typic", theme.strong()),
+                    Span::styled("▌", theme.accent()),
+                ]),
+                Line::from(""),
+                Line::from(Span::styled("less harness, more work.", theme.dim())),
+            ]),
+            in_column(Rect { height: 3, ..body }),
+        );
+        draw_transcript(
+            frame,
+            Rect {
+                y: body.y + 4,
+                height: body.height.saturating_sub(4),
+                ..body
+            },
+            chat,
+            theme,
+        );
+    } else {
+        draw_transcript(frame, body, chat, theme);
+    }
     if let Some(lines) = plan {
         let area = in_column(Rect {
             y: plan_area.y + 1,
@@ -630,6 +654,16 @@ fn draw_chat(frame: &mut Frame, area: Rect, chat: &ChatState, theme: Theme) {
         Some(Overlay::Search(picker)) => draw_search(frame, area, chat, picker, theme),
         None => {}
     }
+}
+
+/// True while a chat has only its opening guidance: no messages, errors or running turn.
+fn chat_is_fresh(chat: &ChatState) -> bool {
+    !chat.loading
+        && !chat.busy
+        && chat
+            .entries
+            .iter()
+            .all(|entry| matches!(entry, Entry::Notice(_)))
 }
 
 /// Slash-command completions, docked above the input. `None` when nothing matches.
@@ -1738,6 +1772,26 @@ mod screen_tests {
         ];
         chat.last_input = Some(2100);
         chat
+    }
+
+    #[test]
+    fn a_fresh_chat_carries_the_wordmark() {
+        let chat = ChatState::new(info(), false);
+        let theme = Theme::mono();
+        let screen = render_to_text(80, 24, |frame| draw_chat(frame, frame.area(), &chat, theme));
+        assert!(screen.contains("typic▌"), "{screen}");
+        assert!(screen.contains("less harness, more work."), "{screen}");
+        assert!(screen.contains("Ask for anything"), "{screen}");
+    }
+
+    #[test]
+    fn a_used_chat_does_not_repeat_the_wordmark() {
+        let chat = sample_chat();
+        let theme = Theme::mono();
+        let screen = render_to_text(100, 30, |frame| {
+            draw_chat(frame, frame.area(), &chat, theme)
+        });
+        assert!(!screen.contains("less harness, more work."), "{screen}");
     }
 
     #[test]

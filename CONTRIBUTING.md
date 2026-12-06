@@ -29,8 +29,8 @@ The first-run setup can use the offline `demo` provider, so no key is required.
 
 The workspace version in the root `Cargo.toml` is the only version. Do not hard-code it.
 
-- New user-facing feature: bump the minor version (`0.5.0` → `0.6.0`).
-- Fix or internal change: bump the patch version (`0.5.0` → `0.5.1`).
+- New user-facing feature: bump the minor version (`0.6.0` → `0.7.0`).
+- Fix or internal change: bump the patch version (`0.6.0` → `0.6.1`).
 - Breaking protocol/configuration change: next minor plus migration notes.
 
 Update `CHANGELOG.md` and any protocol examples before the final test/build pass.

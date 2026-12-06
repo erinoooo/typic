@@ -3,6 +3,19 @@
 All notable changes to Typic. Versions follow semantic versioning while the project is pre-1.0:
 new features bump the minor version, fixes bump the patch version.
 
+## 0.6.0
+
+### Added
+
+- A visual identity: the `typic▌` wordmark, the line “Less harness, more work.”, a branded
+  empty chat in the terminal and browser, a real favicon, README banners, and a social card.
+- [`docs/identity.md`](docs/identity.md) records the name, mark, colour meanings, type and
+  voice, so new screens and copy have something to follow.
+
+### Changed
+
+- The README leads with what Typic believes instead of a feature list.
+
 ## 0.5.0
 
 ### Added

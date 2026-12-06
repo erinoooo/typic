@@ -10,5 +10,6 @@ Typic is a small, fast AI coding agent built as an independent service with an o
 | Build, test, change or release Typic | [Development](development.md) |
 | Write a client or inspect the wire format | [Protocol](protocol.md) and [schema](protocol.schema.json) |
 | See what is planned | [Roadmap](roadmap.md) |
+| Write about Typic, or change its interface | [Identity](identity.md) |
 
 The project README is the user-facing tour: [`../README.md`](../README.md).

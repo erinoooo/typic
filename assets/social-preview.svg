@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="Typic — a quiet AI coding agent. Less harness, more work.">
+  <rect width="1280" height="640" fill="#161616"/>
+  <text x="96" y="316" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="132" font-weight="700" letter-spacing="-5" fill="#ececec">typic<tspan fill="#4eb0a0">▌</tspan></text>
+  <text x="100" y="402" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="38" fill="#8b8d91">less harness, more work.</text>
+  <text x="100" y="486" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="26" fill="#5c5f64">a quiet AI coding agent</text>
+  <text x="100" y="566" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="22" fill="#5c5f64">github.com/erinoooo/typic</text>
+</svg>

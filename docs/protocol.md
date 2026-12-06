@@ -204,7 +204,7 @@ should reconnect, subscribe, and call `get_history` to resynchronise.
 
 ```
 -> {"id":1,"method":"hello","protocol_version":1,"client":"example"}
-<- {"type":"response","id":1,"result":{"protocol_version":1,"service_version":"0.5.0"}}
+<- {"type":"response","id":1,"result":{"protocol_version":1,"service_version":"0.6.0"}}
 -> {"id":2,"method":"create_session","provider":"echo"}
 <- {"type":"response","id":2,"result":{"session":{"id":"s1","title":null,"provider":"echo","model":"echo","created_ms":1700000000000,"busy":false}}}
 -> {"id":3,"method":"subscribe","session_id":"s1"}
