@@ -1874,7 +1874,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "typic-cli"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "base64 0.22.1",
  "libc",
@@ -1891,7 +1891,7 @@ dependencies = [
 
 [[package]]
 name = "typic-core"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "globset",
  "ignore",
@@ -1905,7 +1905,7 @@ dependencies = [
 
 [[package]]
 name = "typic-protocol"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "schemars",
  "serde",
@@ -1915,7 +1915,7 @@ dependencies = [
 
 [[package]]
 name = "typic-providers"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "serde_json",
  "typic-core",
@@ -1924,7 +1924,7 @@ dependencies = [
 
 [[package]]
 name = "typic-service"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "base64 0.22.1",
  "libc",

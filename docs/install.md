@@ -14,7 +14,28 @@ use bubblewrap and the service uses Unix sockets.
 Without bubblewrap, Typic still reads and changes files in the workspace, but commands are
 switched off and the header says so.
 
-## Release binary
+## One-line installer
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/erinoooo/typic/main/install.sh | sh
+```
+
+The script picks the archive for your architecture, verifies it against the release's
+`SHA256SUMS`, and installs `typic` to `~/.local/bin`. It needs `curl` or `wget`, and `tar`.
+
+| Variable | Meaning |
+|---|---|
+| `TYPIC_INSTALL_DIR` | install somewhere else, for example `/usr/local/bin` |
+| `TYPIC_VERSION` | install a specific release, for example `0.5.0` |
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/erinoooo/typic/main/install.sh |
+  TYPIC_INSTALL_DIR="$HOME/bin" sh
+```
+
+Put the install directory on `PATH` if it is not already there.
+
+## Release tarball
 
 ```sh
 curl -L -o typic.tar.gz \
@@ -23,8 +44,6 @@ tar -xzf typic.tar.gz
 install -Dm755 typic ~/.local/bin/typic
 typic --version
 ```
-
-Put `~/.local/bin` on `PATH` if it is not already there.
 
 ## From source
 

@@ -27,8 +27,8 @@ The setup page can use `demo` to exercise approvals and tools offline.
 
 The workspace version in `Cargo.toml` is the only source of truth.
 
-- New feature: minor bump (`0.4.1` → `0.5.0`)
-- Fix/internal change: patch bump (`0.4.1` → `0.4.2`)
+- New feature: minor bump (`0.5.0` → `0.6.0`)
+- Fix/internal change: patch bump (`0.5.0` → `0.5.1`)
 - Breaking protocol/config: next minor + migration notes while pre-1.0
 
 Update `CHANGELOG.md`, `docs/protocol.md` examples and `docs/protocol.schema.json` when

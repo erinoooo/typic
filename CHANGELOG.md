@@ -3,6 +3,16 @@
 All notable changes to Typic. Versions follow semantic versioning while the project is pre-1.0:
 new features bump the minor version, fixes bump the patch version.
 
+## 0.5.0
+
+### Added
+
+- A one-line Linux installer:
+  `curl -fsSL https://raw.githubusercontent.com/erinoooo/typic/main/install.sh | sh`.
+  It selects the archive for the machine's architecture, verifies the release checksum, and
+  installs to `~/.local/bin` (override with `TYPIC_INSTALL_DIR` or pin with `TYPIC_VERSION`).
+- The installer is included in the repository and documented in the README and install guide.
+
 ## 0.4.1
 
 ### Fixed
