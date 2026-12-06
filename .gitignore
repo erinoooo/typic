@@ -1,0 +1,13 @@
+target/
+*.swp
+
+# Release artifacts
+/dist/
+
+# Local state
+*.log
+.DS_Store
+
+# Python bytecode
+__pycache__/
+*.py[cod]

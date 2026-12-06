@@ -1,0 +1,20 @@
+[package]
+name = "typic-service"
+description = "The Typic agent service: sessions, persistence and the socket server (run by the typic program)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+typic-core.workspace = true
+typic-protocol.workspace = true
+typic-providers.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+thiserror.workspace = true
+base64 = "0.22"
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true

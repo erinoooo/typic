@@ -1,0 +1,18 @@
+# Optional project settings: copy to <project>/.typic/config.toml.
+#
+# Project settings can only tighten the global policy. Setting `allow` where the global
+# policy asks, raising a limit, or adding a rule that allows something is ignored. A cloned
+# repository therefore cannot grant itself more access.
+
+max_iterations = 12
+context_budget_bytes = 262144
+
+[permissions]
+# Global asks for writes and commands; this project still asks, but could deny them.
+# exec = "deny"
+
+# Ordered deny/ask rules. The last matching rule wins, after the global rules.
+# [[permissions.rules]]
+# action = "exec"
+# resource = "git push*"
+# effect = "deny"

@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Typic</title>
+<link rel="icon" href="data:,">
+<style>
+/*
+  WHO:      a developer who keeps Typic open beside their work, on a laptop, a wide screen or a phone
+  MAIN JOB: ask Typic to do something in a folder, and follow what it does
+  NEED:     your request, the steps it took (folded), its answer, anything waiting on you,
+            and at a glance: the model, how full the context is, what it cost, which files changed
+  CAN FAIL: no token, service down, a step fails or is refused, long diffs, long names, offline
+
+  Look: a quiet near-black workspace in three columns. Colour is kept for what waits on you
+  (amber) and what broke (red); everything else is greyscale.
+*/
+:root {
+  --bg: #161616; --side: #1b1b1b; --panel: #1f1f1f; --raise: #282828; --hover: #232323;
+  --line: #2b2b2b; --line-strong: #3a3a3a;
+  --text: #ececec; --soft: #c4c4c4; --dim: #8e8e8e;
+  --focus: #8ab4f8; --busy: #5fbfae;
+  --signal: #e3a63c; --signal-ink: #1d1406; --red: #ef7a6a; --green: #7cc46f;
+  --code: #d6b77f; --violet: #b9a0e3; --button: #ececec; --button-ink: #161616;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Cantarell, "Noto Sans", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --column: 46rem;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fbfbfa; --side: #f4f4f2; --panel: #ffffff; --raise: #ececea; --hover: #eeeeec;
+    --line: #e3e3e0; --line-strong: #d0d0cc;
+    --text: #1c1c1e; --soft: #3a3a3c; --dim: #6b6b6f;
+    --focus: #2b6cd8; --busy: #1d7f72;
+    --signal: #a06400; --signal-ink: #ffffff; --red: #b83a2a; --green: #2f7d27;
+    --code: #8a5a1e; --violet: #6f45ad; --button: #1c1c1e; --button-ink: #ffffff;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- frame: sidebar, conversation, details ---------- */
+.app { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr) 19rem; height: 100dvh; }
+body.side-closed .app { grid-template-columns: 0 minmax(0, 1fr) 19rem; }
+body.info-closed .app { grid-template-columns: 16.5rem minmax(0, 1fr) 0; }
+body.side-closed.info-closed .app { grid-template-columns: 0 minmax(0, 1fr) 0; }
+body.side-closed #side, body.info-closed #info { visibility: hidden; }
+aside { min-height: 0; min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+#side { background: var(--side); border-right: 1px solid var(--line); }
+#info { background: var(--side); border-left: 1px solid var(--line); overflow-y: auto; }
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+
+.icon-btn { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 8px; background: none; color: var(--dim); }
+.icon-btn:hover { background: var(--hover); color: var(--text); }
+
+/* ---------- sidebar ---------- */
+.side-top { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.6rem 0.4rem 1rem; }
+.wordmark { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; }
+.nav { display: grid; padding: 0.2rem 0.5rem; gap: 1px; }
+.nav-item { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 2.25rem; padding: 0 0.6rem; border: 0; border-radius: 8px; background: none; text-align: left; color: var(--text); }
+.nav-item:hover { background: var(--hover); }
+.nav-item svg { color: var(--dim); }
+.search-box { display: flex; align-items: center; gap: 0.7rem; min-height: 2.25rem; padding: 0 0.6rem; border-radius: 8px; }
+.search-box:focus-within { background: var(--hover); }
+.search-box svg { color: var(--dim); }
+#find { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0; }
+#find::placeholder { color: var(--text); opacity: 1; }
+#find:focus::placeholder { color: var(--dim); }
+.folder-form { padding: 0.2rem 0.6rem 0.4rem 2.55rem; }
+.folder-form input { width: 100%; border: 1px solid var(--line-strong); background: var(--bg); border-radius: 6px; min-height: 2rem; padding: 0 0.55rem; font: 0.8125rem var(--mono); }
+.folder-form p { margin: 0.25rem 0 0; font-size: 0.75rem; color: var(--dim); }
+.side-label { font-size: 0.75rem; color: var(--dim); padding: 1rem 1rem 0.35rem; }
+#chats { list-style: none; margin: 0; padding: 0 0.5rem 1rem; overflow-y: auto; flex: 1; min-height: 0; }
+.chat { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.15rem; padding: 0 0.6rem; border: 0; border-radius: 8px; background: none; text-align: left; color: var(--soft); }
+.chat:hover { background: var(--hover); color: var(--text); }
+.chat[aria-current="true"] { background: var(--raise); color: var(--text); }
+.chat .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat .side-note { font-size: 0.75rem; color: var(--dim); flex: none; }
+.chat .snippet { display: block; font-size: 0.75rem; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat.with-snippet { flex-direction: column; align-items: stretch; gap: 0; padding: 0.35rem 0.6rem; }
+.list-note { color: var(--dim); font-size: 0.8125rem; padding: 0.4rem 0.6rem; }
+.list-note button { display: block; margin-top: 0.3rem; border: 0; background: none; padding: 0; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--busy); flex: none; }
+@media (prefers-reduced-motion: no-preference) { .spin { animation: turn 0.9s linear infinite; } @keyframes turn { to { transform: rotate(360deg); } } }
+
+/* ---------- header ---------- */
+.bar { display: flex; align-items: center; gap: 0.4rem; height: 3rem; padding: 0 0.5rem; flex: none; }
+.crumbs { display: flex; align-items: center; gap: 0.45rem; min-width: 0; flex: 1; font-size: 0.875rem; padding-left: 0.25rem; }
+.crumbs .folder-name { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30%; }
+.crumbs .sep { color: var(--line-strong); }
+.crumbs h1 { font-size: 0.875rem; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.usage { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8125rem; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; padding: 0 0.4rem; }
+.ring { width: 16px; height: 16px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 3; }
+.ring .track { stroke: var(--line-strong); }
+.ring .fill { stroke: var(--dim); stroke-linecap: round; }
+.ring.high .fill { stroke: var(--signal); }
+
+/* ---------- conversation ---------- */
+#log { flex: 1; overflow-y: auto; min-height: 0; padding: 1rem 1.25rem 2rem; scroll-padding-bottom: 2rem; }
+.column { max-width: var(--column); margin: 0 auto; }
+.welcome { padding: 18vh 0 0; }
+.welcome h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 0.4rem; }
+.welcome p { color: var(--dim); margin: 0 0 1rem; }
+.welcome button { border: 1px solid var(--line-strong); background: none; border-radius: 8px; min-height: 2.5rem; padding: 0 1rem; }
+
+.turn { margin-bottom: 2rem; }
+.you { display: flex; flex-direction: column; align-items: flex-end; margin: 0 0 1.25rem; }
+.bubble { background: var(--raise); border-radius: 16px; padding: 0.55rem 0.95rem; max-width: min(80%, 36rem); white-space: pre-wrap; overflow-wrap: anywhere; }
+.you .queued { font-size: 0.75rem; color: var(--signal); margin-top: 0.3rem; }
+.you-tools { display: flex; gap: 0.1rem; margin-top: 0.15rem; opacity: 0; transition: opacity 0.15s; }
+.you:hover .you-tools, .you:focus-within .you-tools { opacity: 1; }
+@media (hover: none) { .you-tools { opacity: 1; } }
+.tiny-btn { display: inline-grid; place-items: center; width: 1.85rem; height: 1.85rem; border: 0; border-radius: 6px; background: none; color: var(--dim); }
+.tiny-btn:hover { background: var(--hover); color: var(--text); }
+.tiny-btn svg { width: 14px; height: 14px; }
+
+/* a run of steps, folded to one line */
+.steps { margin: 0 0 0.9rem; }
+.steps > summary { list-style: none; display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; font-size: 0.875rem; color: var(--soft); padding: 0.1rem 0; }
+.steps > summary::-webkit-details-marker { display: none; }
+.steps > summary b { color: var(--text); font-weight: 600; }
+.steps > summary .chev { transition: transform 0.15s; color: var(--dim); width: 14px; height: 14px; }
+.steps[open] > summary .chev { transform: rotate(180deg); }
+.steps > summary .flag { font-weight: 600; }
+.steps > summary .flag.bad { color: var(--red); }
+.steps > summary .flag.wait { color: var(--signal); }
+.step-list { list-style: none; margin: 0.35rem 0 0 0.35rem; padding: 0 0 0 1rem; border-left: 1px solid var(--line-strong); }
+.step { margin: 0; }
+.step-line { display: flex; align-items: baseline; gap: 0.55rem; width: 100%; text-align: left; border: 0; background: none; padding: 0.22rem 0.4rem; margin-left: -0.4rem; border-radius: 6px; color: var(--text); font-size: 0.875rem; }
+.step-line:hover { background: var(--hover); }
+.step-line .label { font-weight: 600; flex: none; }
+.step-line .detail { font: 0.8125rem var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.step-line .state { margin-left: auto; flex: none; font-size: 0.75rem; color: var(--dim); padding-left: 0.5rem; }
+.step.thought .detail { font-family: var(--sans); font-size: 0.875rem; }
+.step.failed .label, .step.failed .state { color: var(--red); }
+.step.waiting .label, .step.waiting .state { color: var(--signal); }
+.step.blocked .detail { text-decoration: line-through; text-decoration-color: var(--dim); }
+.step.running .state::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--busy); vertical-align: -1px; margin-right: 0.35rem; }
+@media (prefers-reduced-motion: no-preference) { .step.running .state::before { animation: turn 0.9s linear infinite; } }
+.step .why { margin: 0 0 0.25rem 0; font: 0.8125rem/1.5 var(--mono); color: var(--red); overflow-wrap: anywhere; }
+.step.blocked .why { color: var(--dim); }
+.step-detail { margin: 0.2rem 0 0.6rem; }
+.step-detail pre, .thought-text { margin: 0; font: 0.8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; color: var(--soft); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.55rem 0.75rem; }
+.thought-text { font-family: var(--sans); font-size: 0.875rem; color: var(--dim); }
+.step-detail .label2 { font-size: 0.75rem; color: var(--dim); margin: 0.4rem 0 0.2rem; }
+
+/* the answer */
+.answer { overflow-wrap: anywhere; margin: 0 0 0.6rem; }
+.answer > :first-child { margin-top: 0; }
+.answer p, .answer ul, .answer ol { margin: 0.65em 0; }
+.answer ul, .answer ol { padding-left: 1.25em; }
+.answer li { margin: 0.2em 0; }
+.answer li::marker { color: var(--dim); }
+.answer h2, .answer h3, .answer h4 { font-size: 1rem; font-weight: 650; margin: 1.3em 0 0.4em; line-height: 1.35; }
+.answer h2 { font-size: 1.125rem; }
+.answer strong { font-weight: 650; }
+.answer :not(pre) > code { font: 0.85em var(--mono); background: var(--raise); padding: 0.1em 0.35em; border-radius: 4px; }
+.answer a { color: inherit; text-decoration-color: var(--dim); text-underline-offset: 3px; }
+.answer blockquote { margin: 0.65em 0; padding-left: 0.9rem; border-left: 2px solid var(--line-strong); color: var(--soft); }
+.codeblock { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; margin: 0.8em 0; overflow: hidden; }
+.codeblock .code-head { display: flex; align-items: center; justify-content: space-between; padding: 0.15rem 0.25rem 0 0.8rem; font-size: 0.75rem; color: var(--dim); }
+.codeblock pre { margin: 0; padding: 0.35rem 0.9rem 0.8rem; overflow-x: auto; font: 0.8125rem/1.6 var(--mono); }
+.codeblock .kw { color: var(--violet); } .codeblock .str { color: var(--green); } .codeblock .num { color: var(--code); } .codeblock .com { color: var(--dim); font-style: italic; } .codeblock .fn { font-weight: 600; }
+.cursor::after { content: ""; display: inline-block; width: 0.5em; height: 1em; background: var(--text); opacity: 0.6; vertical-align: -0.15em; margin-left: 0.15em; border-radius: 1px; }
+
+.turn-meta { display: flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; color: var(--dim); font-variant-numeric: tabular-nums; margin-left: -0.45rem; }
+.notice { color: var(--dim); font-size: 0.875rem; margin: 0 0 1.25rem; }
+.notice.error { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--red); border-radius: 8px; padding: 0.55rem 0.8rem; }
+
+/* ---------- composer and the question that waits for you ---------- */
+.dock { padding: 0 1.25rem calc(0.9rem + env(safe-area-inset-bottom)); flex: none; }
+.dock > * { max-width: calc(var(--column) + 2rem); margin-left: auto; margin-right: auto; }
+#banner { display: none; background: var(--panel); border: 1px solid var(--signal); border-radius: 14px; padding: 0.85rem 1rem 0.9rem; margin-bottom: 0.6rem; }
+#banner.show { display: block; }
+#banner h2 { font-size: 0.875rem; font-weight: 600; margin: 0; color: var(--signal); }
+#banner .what { font: 0.8125rem var(--mono); margin: 0.2rem 0 0; overflow-wrap: anywhere; color: var(--text); }
+#banner pre { margin: 0.6rem 0 0; font: 0.8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.75rem; }
+#banner .diff-add { color: var(--green); } #banner .diff-del { color: var(--red); }
+#banner .buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+.btn { min-height: 2.25rem; padding: 0 0.85rem; border-radius: 8px; border: 1px solid var(--line-strong); background: none; display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+.btn:hover { background: var(--hover); }
+.btn kbd { font: 0.75rem var(--mono); color: var(--dim); }
+#banner .allow { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); font-weight: 650; }
+#banner .allow kbd { color: inherit; opacity: 0.7; }
+#banner .deny { border-color: transparent; }
+@media (prefers-reduced-motion: no-preference) { #banner.show { animation: rise 0.18s ease-out; } @keyframes rise { from { transform: translateY(6px); opacity: 0; } } }
+
+#composer { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 16px; padding: 0.7rem 0.6rem 0.5rem 1rem; }
+#composer:focus-within { border-color: var(--dim); }
+#input { display: block; width: 100%; resize: none; border: 0; background: none; outline: none; padding: 0.1rem 0 0.4rem; max-height: 14rem; min-height: 1.6em; line-height: 1.55; }
+#input::placeholder { color: var(--dim); }
+.composer-row { display: flex; align-items: center; gap: 0.6rem; min-height: 2rem; }
+.model { font-size: 0.8125rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.model b { color: var(--soft); font-weight: 600; }
+#status { margin-left: auto; font-size: 0.8125rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; display: flex; align-items: center; gap: 0.4rem; }
+.round { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; border: 0; background: var(--button); color: var(--button-ink); flex: none; }
+.round:disabled { opacity: 0.3; cursor: default; }
+.round.stop { border-radius: 8px; }
+.round svg { width: 16px; height: 16px; stroke-width: 2.25; }
+
+/* ---------- details panel ---------- */
+.info-head { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.6rem 0.2rem 1rem; font-weight: 600; font-size: 0.875rem; }
+.info-section { padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); }
+.info-section h3 { font-size: 0.75rem; font-weight: 500; color: var(--dim); margin: 0 0 0.45rem; }
+.info-row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.875rem; min-height: 1.75rem; }
+.info-row svg { color: var(--dim); }
+.info-row .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#where-folder { font: 0.8125rem var(--mono); }
+.meter { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; margin: 0.35rem 0 0.3rem; }
+.meter > span { display: block; height: 100%; background: var(--dim); border-radius: 3px; width: 0; }
+.meter.high > span { background: var(--signal); }
+.info-note { font-size: 0.75rem; color: var(--dim); margin: 0.2rem 0 0; }
+.info-note.risky { color: var(--signal); }
+.segments { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--raise); border-radius: 8px; padding: 2px; }
+.segments label { position: relative; text-align: center; font-size: 0.8125rem; min-height: 2rem; display: grid; place-items: center; cursor: pointer; color: var(--dim); border-radius: 6px; }
+.segments input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
+.segments label:has(input:checked) { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--line-strong); }
+.segments label:has(input[value="full"]:checked) { color: var(--signal); }
+.segments label:has(input:focus-visible) { outline: 2px solid var(--focus); }
+#files { list-style: none; margin: 0; padding: 0; }
+#files li { display: flex; align-items: center; gap: 0.6rem; font: 0.8125rem var(--mono); min-height: 1.75rem; }
+#files li svg { color: var(--dim); }
+#files li .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#files li .count { color: var(--dim); font-family: var(--sans); font-size: 0.75rem; }
+.info-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+
+/* ---------- smaller screens: the panels become drawers ---------- */
+.scrim { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 15; }
+@media (max-width: 1439px) {
+  .app, body.side-closed .app, body.info-closed .app, body.side-closed.info-closed .app { grid-template-columns: 16.5rem minmax(0, 1fr); }
+  body.side-closed .app { grid-template-columns: 0 minmax(0, 1fr); }
+  #info { position: fixed; top: 0; right: 0; bottom: 0; width: min(20rem, 90vw); z-index: 20; transform: translateX(105%); visibility: hidden; }
+  body.info-open #info { transform: none; visibility: visible; }
+  body.info-open .scrim { display: block; }
+}
+@media (max-width: 899px) {
+  .app, body.side-closed .app { grid-template-columns: minmax(0, 1fr); }
+  #side { position: fixed; top: 0; left: 0; bottom: 0; width: min(18rem, 88vw); z-index: 20; transform: translateX(-105%); visibility: hidden; }
+  body.side-open #side { transform: none; visibility: visible; }
+  body.side-open .scrim { display: block; }
+  .crumbs .folder-name, .crumbs .sep { display: none; }
+  .usage .tokens { display: none; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  #log { padding: 0.75rem 0.85rem 1.5rem; }
+  .dock { padding: 0 0.6rem calc(0.6rem + env(safe-area-inset-bottom)); }
+  .bubble { max-width: 88%; }
+  .welcome { padding-top: 10vh; }
+  .icon-btn { width: 2.75rem; height: 2.75rem; }
+  .round { width: 2.5rem; height: 2.5rem; }
+  .btn { min-height: 2.75rem; }
+}
+@media (prefers-reduced-motion: no-preference) { #side, #info { transition: transform 0.2s ease-out, visibility 0.2s; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 8.1 7 9.5 4-1.4 7-5.1 7-9.5V6z"/></symbol>
+</svg>
+<div class="app">
+  <aside id="side" aria-label="Chats">
+    <div class="side-top">
+      <span class="wordmark">typic</span>
+      <button class="icon-btn" id="close-side" aria-label="Hide the chat list" title="Hide the chat list"><svg class="icon"><use href="#i-side"/></svg></button>
+    </div>
+    <nav class="nav" aria-label="Chat actions">
+      <button class="nav-item" id="new" title="A new chat in the same folder"><svg class="icon"><use href="#i-plus"/></svg>New chat</button>
+      <button class="nav-item" id="new-elsewhere" aria-expanded="false" aria-controls="folder-form"><svg class="icon"><use href="#i-folder"/></svg>New chat in another folder</button>
+      <div class="folder-form" id="folder-form" hidden>
+        <label class="visually-hidden" for="folder">Folder for the new chat</label>
+        <input id="folder" placeholder="/home/you/project" autocomplete="off" spellcheck="false" enterkeyhint="go">
+        <p>Enter starts the chat there.</p>
+      </div>
+      <div class="search-box"><svg class="icon"><use href="#i-search"/></svg>
+        <label for="find" class="visually-hidden">Search your chats</label>
+        <input id="find" type="search" placeholder="Search" enterkeyhint="search" autocomplete="off">
+      </div>
+    </nav>
+    <div class="side-label" id="list-label">Recent</div>
+    <ul id="chats" aria-labelledby="list-label"><li class="list-note">Loading chats…</li></ul>
+  </aside>
+
+  <main>
+    <header class="bar">
+      <button class="icon-btn" id="open-chats" aria-label="Show the chat list" title="Chats" aria-expanded="false"><svg class="icon"><use href="#i-side"/></svg></button>
+      <div class="crumbs">
+        <span class="folder-name" id="crumb-folder"></span><span class="sep" aria-hidden="true">/</span>
+        <h1 id="where">Typic</h1>
+      </div>
+      <div class="usage" id="usage" hidden title="How full the model's context is, and what this chat has cost">
+        <svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="track" cx="10" cy="10" r="8"/><circle class="fill" id="ring-fill" cx="10" cy="10" r="8" stroke-dasharray="0 50.3"/></svg>
+        <span id="usage-text"></span>
+      </div>
+      <button class="icon-btn" id="open-info" aria-label="Show details" title="Details" aria-expanded="true"><svg class="icon"><use href="#i-info"/></svg></button>
+    </header>
+
+    <div id="log" aria-live="off"><div class="column" id="column"><div class="welcome"><p>Loading…</p></div></div></div>
+
+    <div class="dock">
+      <div id="banner" role="alertdialog" aria-labelledby="ask-title" aria-describedby="ask-what"></div>
+      <div id="composer">
+        <label for="input" class="visually-hidden">Message</label>
+        <textarea id="input" rows="1" placeholder="Ask Typic about this folder" enterkeyhint="send"></textarea>
+        <div class="composer-row">
+          <span class="model" id="model" title="The model this chat uses. Change it with typic setup."></span>
+          <span id="status" role="status" aria-live="polite"></span>
+          <input id="files" type="file" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf" multiple hidden>
+          <button class="round" id="attach" aria-label="Attach a file" title="Attach an image or PDF"><svg class="icon"><use href="#i-file"/></svg></button>
+          <button class="round stop" id="stop" hidden aria-label="Stop the reply" title="Stop (Esc)"><svg class="icon"><use href="#i-stop"/></svg></button>
+          <button class="round" id="send" aria-label="Send" title="Send (Enter)"><svg class="icon"><use href="#i-up"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside id="info" aria-label="Details">
+    <div class="info-head">Details
+      <button class="icon-btn" id="close-info" aria-label="Hide details" title="Hide details"><svg class="icon"><use href="#i-info"/></svg></button>
+    </div>
+    <section class="info-section">
+      <h3>Folder</h3>
+      <div class="info-row"><svg class="icon"><use href="#i-folder"/></svg><span class="grow" id="where-folder" title=""></span></div>
+      <div class="info-row"><svg class="icon"><use href="#i-shield"/></svg><span class="grow" id="sandbox-text">Checking the sandbox…</span></div>
+    </section>
+    <section class="info-section">
+      <h3 id="net-label">Commands can reach</h3>
+      <div class="segments" role="radiogroup" aria-labelledby="net-label">
+        <label><input type="radio" name="network" value="off"><span>Nothing</span></label>
+        <label><input type="radio" name="network" value="trusted"><span>Trusted</span></label>
+        <label><input type="radio" name="network" value="full"><span>Everything</span></label>
+      </div>
+      <p class="info-note" id="network-note"></p>
+    </section>
+    <section class="info-section">
+      <h3>Context</h3>
+      <div class="meter" id="meter"><span id="meter-fill"></span></div>
+      <p class="info-note" id="context-note">Nothing sent yet.</p>
+      <p class="info-note" id="cost-note"></p>
+    </section>
+    <section class="info-section">
+      <h3>Files changed in this chat</h3>
+      <ul id="files"><li class="info-note">None yet.</li></ul>
+      <div class="info-actions">
+        <button class="btn" id="undo" title="Take back the most recent file change"><svg class="icon"><use href="#i-undo"/></svg>Undo last change</button>
+      </div>
+    </section>
+    <section class="info-section">
+      <h3>Approvals</h3>
+      <p class="info-note">Actions you allowed always in this folder run without asking.</p>
+      <div class="info-actions"><button class="btn" id="forget">Forget them and ask again</button></div>
+    </section>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const state = {
+  current: null, session: null, source: null, busy: false,
+  turn: null, call: null, steps: new Map(), queued: [], sessions: [], searching: false, waiting: null,
+  model: null, lastInput: 0, cost: 0, files: new Map(),
+  openGeneration: 0, streamReady: false, buffering: false, bufferedEvents: [],
+  pendingAttachments: [],
+};
+
+async function api(method, path, body) {
+  const response = await fetch("/api" + path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || response.statusText);
+  return data;
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// ---------- markdown: escaped first, so only the markup written here is HTML ----------
+function markdown(source) {
+  const parts = String(source).split(/```([^\n`]*)\n([\s\S]*?)```/g);
+  let html = "";
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 3 === 0) html += inline(parts[i]);
+    else if (i % 3 === 1) continue;
+    else {
+      const language = (parts[i - 1] || "").trim();
+      html += `<div class="codeblock"><div class="code-head"><span>${escapeHtml(language)}</span><button class="tiny-btn copy-code" aria-label="Copy the code" title="Copy">${icon("copy")}</button></div><pre><code>${highlight(parts[i], language)}</code></pre></div>`;
+    }
+  }
+  return html;
+}
+function inline(text) {
+  const lines = escapeHtml(text).split("\n");
+  let out = "", list = null, para = [];
+  const flush = () => { if (para.length) { out += "<p>" + para.join("<br>") + "</p>"; para = []; } };
+  const closeList = () => { if (list) { out += "</" + list + ">"; list = null; } };
+  for (const line of lines) {
+    const heading = line.match(/^(#{1,3})\s+(.*)$/);
+    const bullet = line.match(/^\s*[-*]\s+(.*)$/);
+    const ordered = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    const quote = line.match(/^&gt;\s?(.*)$/);
+    if (heading) { flush(); closeList(); const n = heading[1].length + 1; out += `<h${n}>${emphasis(heading[2])}</h${n}>`; }
+    else if (bullet || ordered) {
+      flush();
+      const kind = bullet ? "ul" : "ol";
+      if (list !== kind) { closeList(); out += "<" + kind + ">"; list = kind; }
+      out += "<li>" + emphasis((bullet || ordered)[1]) + "</li>";
+    } else if (quote) { flush(); closeList(); out += "<blockquote>" + emphasis(quote[1]) + "</blockquote>"; }
+    else if (line.trim() === "") { flush(); closeList(); }
+    else { closeList(); para.push(emphasis(line)); }
+  }
+  flush(); closeList();
+  return out;
+}
+function emphasis(text) {
+  return text
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+const KEYWORDS = new Set("as async await break case class const continue def do elif else enum except export extends false fn for from function if impl import in interface let loop match mod move mut new null pub return self static struct switch this throw trait true try type use var where while with yield None Some True False".split(" "));
+function highlight(code, language) {
+  const hash = /^(python|py|sh|bash|shell|yaml|yml|toml|ruby|rb)$/i.test(language || "");
+  const token = /(\/\/[^\n]*|#[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(\b\d[\w.]*)|([A-Za-z_]\w*)/g;
+  let out = "", last = 0, match;
+  while ((match = token.exec(code))) {
+    const [whole, comment, string, number, word] = match;
+    let kind = null;
+    if (comment) {
+      if ((hash && whole[0] === "#") || (!hash && whole[0] === "/")) kind = "com";
+      else { token.lastIndex = match.index + 1; continue; }
+    } else if (string) kind = "str";
+    else if (number) kind = "num";
+    else if (word) kind = KEYWORDS.has(whole) ? "kw" : code[match.index + whole.length] === "(" ? "fn" : null;
+    out += escapeHtml(code.slice(last, match.index));
+    out += kind ? `<span class="${kind}">${escapeHtml(whole)}</span>` : escapeHtml(whole);
+    last = match.index + whole.length;
+  }
+  return out + escapeHtml(code.slice(last));
+}
+
+// ---------- words and numbers ----------
+function place(workspace) { return (workspace || "").replace(/^\/home\/[^/]+/, "~"); }
+function folderName(workspace) { const p = place(workspace).replace(/\/+$/, ""); return p.split("/").pop() || p; }
+function plainTitle(title) { return (title || "").replace(/[*`_]/g, "").replace(/^[#>\s]+/, "").trim(); }
+function ago(ms) {
+  if (!ms) return "";
+  const s = Math.max(0, (Date.now() - ms) / 1000);
+  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))} min`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h`;
+  if (s < 604800) return `${Math.floor(s / 86400)} d`;
+  return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+function count(n) { return n >= 1e6 ? `${+(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(n >= 1e5 ? 0 : 1)}k` : String(n); }
+function money(dollars) { return dollars < 0.01 ? "<$0.01" : `$${dollars.toFixed(dollars < 10 ? 2 : 0)}`; }
+function duration(ms) { return ms < 1000 ? `${ms} ms` : ms < 60000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`; }
+function shorten(text, max) { const t = String(text).replace(/\s+/g, " ").trim(); return t.length > max ? t.slice(0, Math.max(0, max - 1)) + "…" : t; }
+function argsOf(json) { try { return JSON.parse(json) || {}; } catch (_) { return {}; } }
+// What a step is called, and what it worked on.
+function stepName(name, json) {
+  const a = argsOf(json);
+  switch (name) {
+    case "read_file": return ["Read", a.path || ""];
+    case "list_dir": return ["List", a.path || "."];
+    case "write_file": return ["Write", a.path || ""];
+    case "edit_file": return ["Edit", a.path || ""];
+    case "apply_patch": return ["Patch", ""];
+    case "grep": return ["Search", a.pattern || ""];
+    case "glob": return ["Find", a.pattern || ""];
+    case "update_plan": return ["Plan", ""];
+    case "task": return ["Subagent", a.description || ""];
+    case "exec": return ["Run", a.command || ""];
+    case "load_skill": return ["Skill", a.name || ""];
+    default: {
+      const mcp = /^mcp__(.+?)__(.+)$/.exec(name);
+      return mcp ? [mcp[2].replace(/_/g, " "), mcp[1]] : [name.replace(/_/g, " "), ""];
+    }
+  }
+}
+
+// ---------- the conversation ----------
+const column = () => $("column");
+const log = () => $("log");
+function nearBottom() { const l = log(); return l.scrollHeight - l.scrollTop - l.clientHeight < 160; }
+function scrollDown(force) { const l = log(); if (force || nearBottom()) l.scrollTop = l.scrollHeight; }
+function setStatus(text, busy) { $("status").innerHTML = text ? `${busy ? '<span class="spin" aria-hidden="true"></span>' : ""}<span>${escapeHtml(text)}</span>` : ""; }
+function clearWelcome() { const w = column().querySelector(".welcome"); if (w) w.remove(); }
+function welcome(html) { column().innerHTML = `<div class="welcome">${html}</div>`; }
+
+async function copyText(text, button) {
+  try { await navigator.clipboard.writeText(text); } catch (_) {
+    const area = document.createElement("textarea"); area.value = text; document.body.appendChild(area); area.select(); document.execCommand("copy"); area.remove();
+  }
+  if (button) { const before = button.innerHTML; button.innerHTML = icon("check"); setTimeout(() => (button.innerHTML = before), 1200); }
+}
+document.addEventListener("click", (e) => {
+  const code = e.target.closest(".copy-code");
+  if (code) copyText(code.closest(".codeblock").querySelector("pre").innerText, code);
+});
+
+function startTurn(text, queued) {
+  clearWelcome();
+  const turn = document.createElement("section");
+  turn.className = "turn";
+  turn.innerHTML = `<div class="you"><h2 class="visually-hidden">You</h2><div class="bubble"></div>${queued ? '<span class="queued">Sends when the reply ends</span>' : ""}<div class="you-tools"><button class="tiny-btn" aria-label="Copy your message" title="Copy">${icon("copy")}</button></div></div>`;
+  turn.querySelector(".bubble").textContent = text;
+  turn.querySelector(".you-tools button").onclick = (e) => copyText(text, e.currentTarget);
+  turn.totals = { ms: 0, out: 0, estimated: false };
+  column().appendChild(turn);
+  scrollDown(true);
+  return turn;
+}
+function ensureTurn() { if (!state.turn) state.turn = startTurn("", false); return state.turn; }
+function lastBlock(turn) { return [...turn.children].filter((c) => !c.classList.contains("turn-meta")).pop(); }
+function append(turn, el) { const meta = turn.querySelector(":scope > .turn-meta"); turn.insertBefore(el, meta); }
+
+// A run of steps sits in one fold: "3 steps: Read, Run".
+function stepGroup(turn) {
+  const last = lastBlock(turn);
+  if (last && last.classList.contains("steps")) return last;
+  const group = document.createElement("details");
+  group.className = "steps";
+  group.open = true;
+  group.innerHTML = `<summary></summary><ol class="step-list"></ol>`;
+  append(turn, group);
+  return group;
+}
+function summarise(group) {
+  const items = [...group.querySelectorAll(".step")];
+  const tools = items.filter((s) => !s.classList.contains("thought"));
+  const labels = [...new Set(tools.map((s) => s.querySelector(".label").textContent))];
+  const failed = tools.filter((s) => s.classList.contains("failed")).length;
+  const waiting = tools.some((s) => s.classList.contains("waiting"));
+  const running = items.find((s) => s.classList.contains("running"));
+  let text;
+  if (running) text = `<span class="spin" aria-hidden="true"></span><b>${escapeHtml(running.querySelector(".label").textContent)}</b> <span>${escapeHtml(shorten(running.querySelector(".detail").textContent, 60))}</span>`;
+  else if (!tools.length) text = "<b>Thought</b>";
+  else text = `${tools.length} ${tools.length === 1 ? "step" : "steps"}: <b>${escapeHtml(labels.join(", "))}</b>`;
+  if (waiting) text += ` <span class="flag wait">waiting for you</span>`;
+  else if (failed) text += ` <span class="flag bad">${failed} failed</span>`;
+  group.querySelector("summary").innerHTML = text + `<svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>`;
+}
+
+function addStep(name, args) {
+  const turn = ensureTurn();
+  const group = stepGroup(turn);
+  const [label, detail] = stepName(name, args);
+  const li = document.createElement("li");
+  li.className = "step running";
+  li.dataset.tool = name;
+  li.dataset.args = args || "";
+  li.innerHTML = `<button class="step-line" aria-expanded="false"><span class="label"></span><span class="detail"></span><span class="state">running</span></button><div class="step-detail" hidden><div class="label2">Asked with</div><pre class="args"></pre></div>`;
+  li.querySelector(".label").textContent = label;
+  li.querySelector(".detail").textContent = detail;
+  li.querySelector(".detail").title = detail;
+  li.querySelector(".args").textContent = Object.entries(argsOf(args)).map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`).join("\n") || args || "";
+  const line = li.querySelector(".step-line");
+  line.onclick = () => { const d = li.querySelector(".step-detail"); d.hidden = !d.hidden; line.setAttribute("aria-expanded", String(!d.hidden)); };
+  group.querySelector(".step-list").appendChild(li);
+  summarise(group);
+  scrollDown();
+  return li;
+}
+
+function finishStep(li, isError, output, refusal) {
+  li.classList.remove("running", "waiting");
+  const stateEl = li.querySelector(".state");
+  let why = null;
+  if (refusal) { li.classList.add("blocked"); stateEl.textContent = "refused"; why = "Refused before it ran: " + output.replace(/^blocked: /, "").split("\n")[0]; }
+  else if (isError) { li.classList.add("failed"); stateEl.textContent = "failed"; why = (output || "").split("\n")[0]; }
+  else {
+    li.classList.add("done");
+    const lines = output ? output.split("\n").length : 0;
+    stateEl.textContent = lines > 1 ? `${lines} lines` : "";
+    if (li.dataset.tool === "write_file") noteFile(argsOf(li.dataset.args).path);
+  }
+  if (why) {
+    const p = document.createElement("p");
+    p.className = "why";
+    p.textContent = shorten(why, 300);
+    li.insertBefore(p, li.querySelector(".step-detail"));
+  }
+  if (output) {
+    const detail = li.querySelector(".step-detail");
+    detail.insertAdjacentHTML("beforeend", '<div class="label2">Output</div><pre class="output"></pre>');
+    detail.querySelector(".output").textContent = output;
+  }
+  const group = li.closest(".steps");
+  if (group) summarise(group);
+}
+
+// ---------- model calls: reasoning and answer text ----------
+function newCall() { return { turn: ensureTurn(), text: "", reasoning: "", answer: null, thought: null }; }
+function callThought(call) {
+  if (!call.thought) {
+    const group = stepGroup(call.turn);
+    const li = document.createElement("li");
+    li.className = "step thought";
+    li.innerHTML = `<button class="step-line" aria-expanded="false"><span class="label">Thought</span><span class="detail"></span></button><div class="step-detail" hidden><div class="thought-text"></div></div>`;
+    const line = li.querySelector(".step-line");
+    line.onclick = () => { const d = li.querySelector(".step-detail"); d.hidden = !d.hidden; line.setAttribute("aria-expanded", String(!d.hidden)); };
+    group.querySelector(".step-list").appendChild(li);
+    summarise(group);
+    call.thought = li;
+  }
+  return call.thought;
+}
+function setReasoning(call, text) {
+  const li = callThought(call);
+  li.querySelector(".thought-text").textContent = text;
+  li.querySelector(".detail").textContent = shorten(text, 90);
+}
+function callAnswer(call) {
+  if (!call.answer) {
+    call.answer = document.createElement("div");
+    call.answer.className = "answer";
+    append(call.turn, call.answer);
+  }
+  return call.answer;
+}
+function setAnswer(call, text) { callAnswer(call).innerHTML = markdown(text); }
+
+function addTotals(turn, stats) {
+  if (!turn || !stats) return;
+  const t = turn.totals;
+  t.ms += stats.total_ms || 0; t.out += stats.output_tokens || 0; t.estimated = t.estimated || !!stats.estimated;
+  if (stats.input_tokens) state.lastInput = stats.input_tokens;
+  if (state.model && state.model.input_price != null && state.model.output_price != null)
+    state.cost += ((stats.input_tokens || 0) * state.model.input_price + (stats.output_tokens || 0) * state.model.output_price) / 1e6;
+  let meta = turn.querySelector(":scope > .turn-meta");
+  if (!meta) {
+    meta = document.createElement("div");
+    meta.className = "turn-meta";
+    meta.innerHTML = `<button class="tiny-btn" aria-label="Copy the answer" title="Copy the answer">${icon("copy")}</button><span></span>`;
+    meta.querySelector("button").onclick = (e) => copyText([...turn.querySelectorAll(".answer")].map((a) => a.innerText).join("\n\n"), e.currentTarget);
+    turn.appendChild(meta);
+  }
+  meta.querySelector("span").textContent = `${duration(t.ms)} · ${t.estimated ? "~" : ""}${count(t.out)} tokens`;
+  showUsage();
+}
+
+function notice(text, error) {
+  clearWelcome();
+  const el = document.createElement("p");
+  el.className = "notice" + (error ? " error" : "");
+  el.textContent = text;
+  (state.turn || column()).appendChild(el);
+  scrollDown(true);
+}
+
+// ---------- the header, the composer label and the details panel ----------
+function showUsage() {
+  const size = (state.model && state.model.context) || (state.session && state.session.context_window) || 0;
+  const share = size && state.lastInput ? Math.min(1, state.lastInput / size) : 0;
+  const usage = $("usage");
+  const priced = state.model && state.model.input_price != null;
+  usage.hidden = !state.lastInput;
+  // Without a known context size there is nothing to fill, and an empty ring reads as loading.
+  usage.querySelector(".ring").style.display = size ? "" : "none";
+  $("ring-fill").setAttribute("stroke-dasharray", `${(share * 50.3).toFixed(1)} 50.3`);
+  usage.querySelector(".ring").classList.toggle("high", share >= 0.7);
+  $("usage-text").innerHTML = `<span class="tokens">${count(state.lastInput)}${size ? ` of ${count(size)}` : ""}</span>${priced ? ` · ${money(state.cost)}` : ""}`;
+  $("meter-fill").style.width = `${(share * 100).toFixed(1)}%`;
+  $("meter").classList.toggle("high", share >= 0.7);
+  $("context-note").textContent = !state.lastInput ? "Nothing sent yet."
+    : size ? `${Math.round(share * 100)}% full: ${count(state.lastInput)} of ${count(size)} tokens on the last call.`
+    : `${count(state.lastInput)} tokens on the last call. The model's context size is not known.`;
+  $("cost-note").textContent = priced ? `About ${money(state.cost)} so far, at the prices models.dev lists.` : state.model ? "No price is listed for this model." : "";
+}
+function showModel(session) {
+  const box = $("model");
+  if (!session) { box.textContent = ""; return; }
+  const name = (state.model && state.model.name) || session.model;
+  const provider = (state.model && state.model.provider) || session.provider;
+  box.innerHTML = `${escapeHtml(provider)} / <b>${escapeHtml(name || "")}</b>`;
+}
+async function loadModel(session) {
+  state.model = null;
+  showModel(session);
+  if (!session || !session.model) return;
+  try { state.model = await api("GET", `/model?provider=${encodeURIComponent(session.provider)}&model=${encodeURIComponent(session.model)}`); }
+  catch (_) { state.model = null; }
+  showModel(session);
+  showUsage();
+}
+function noteFile(path) {
+  if (!path) return;
+  state.files.set(path, (state.files.get(path) || 0) + 1);
+  const list = $("files");
+  list.innerHTML = "";
+  for (const [file, times] of state.files) {
+    const li = document.createElement("li");
+    li.innerHTML = `${icon("file")}<span class="grow"></span><span class="count">${times > 1 ? `${times} writes` : ""}</span>`;
+    li.querySelector(".grow").textContent = file;
+    li.querySelector(".grow").title = file;
+    list.appendChild(li);
+  }
+}
+function resetFiles() { state.files.clear(); $("files").innerHTML = '<li class="info-note">None yet.</li>'; }
+
+function showChatHeading(session) {
+  state.session = session || null;
+  if (!session) { $("where").textContent = "Typic"; $("crumb-folder").textContent = ""; $("where-folder").textContent = ""; return; }
+  const title = plainTitle(session.title) || "New chat";
+  $("where").textContent = title;
+  $("crumb-folder").textContent = folderName(session.workspace);
+  $("where-folder").textContent = session.workspace;
+  $("where-folder").title = session.workspace;
+  $("input").placeholder = `Ask Typic about ${folderName(session.workspace)}`;
+  document.title = `${title} · Typic`;
+}
+
+// ---------- the question that waits for you ----------
+function showApproval(event) {
+  const banner = $("banner");
+  const wants = { fs_write: "change a file", exec: "run a command", fs_read: "read a file" }[event.capability] || "do something on this computer";
+  const preview = event.preview ? `<pre>${event.preview.split("\n").map((line) => {
+    const cls = line.startsWith("+") ? "diff-add" : line.startsWith("-") ? "diff-del" : "";
+    return `<span class="${cls}">${escapeHtml(line)}</span>`;
+  }).join("\n")}</pre>` : "";
+  banner.innerHTML = `<h2 id="ask-title">Typic wants to ${escapeHtml(wants)}</h2><p class="what" id="ask-what">${escapeHtml(event.summary || "")}</p>${preview}
+    <div class="buttons"><button class="btn allow">Allow <kbd>y</kbd></button><button class="btn always">Always in this folder <kbd>a</kbd></button><button class="btn deny">Not now <kbd>n</kbd></button></div>`;
+  banner.className = "show";
+  banner.dataset.request = event.request_id;
+  banner.querySelector(".allow").onclick = () => answer(event.request_id, true, false);
+  banner.querySelector(".always").onclick = () => answer(event.request_id, true, true);
+  banner.querySelector(".deny").onclick = () => answer(event.request_id, false, false);
+  const step = [...state.steps.values()].pop();
+  if (step && step.classList.contains("running")) {
+    step.classList.replace("running", "waiting");
+    step.querySelector(".state").textContent = "waiting for you";
+    state.waiting = step;
+    summarise(step.closest(".steps"));
+  }
+  setStatus("Waiting for you");
+  // Do not steal focus from the composer: a permission request can arrive while the user is
+  // typing, and Enter must not become "allow". The banner's buttons are still clickable.
+}
+function hideApproval() {
+  $("banner").className = "";
+  delete $("banner").dataset.request;
+  if (state.waiting && state.waiting.classList.contains("waiting")) {
+    state.waiting.classList.replace("waiting", "running");
+    state.waiting.querySelector(".state").textContent = "running";
+    summarise(state.waiting.closest(".steps"));
+  }
+  state.waiting = null;
+}
+async function answer(requestId, allow, remember) {
+  hideApproval();
+  setStatus(allow ? "Allowed" : "Not allowed", allow);
+  $("input").focus({ preventScroll: true });
+  try { await api("POST", `/sessions/${state.current}/permission`, { request_id: requestId, allow, remember }); }
+  catch (e) { notice(`The answer did not reach Typic: ${e.message}`, true); }
+}
+document.addEventListener("keydown", (e) => {
+  const banner = $("banner");
+  if (!banner.dataset.request || e.ctrlKey || e.metaKey || e.altKey) return;
+  const active = document.activeElement;
+  // Shortcuts only answer the question when the page or the question itself has focus. A
+  // keystroke meant for the composer, search box or folder field never grants an action.
+  if (!(active === document.body || banner.contains(active))) return;
+  const id = Number(banner.dataset.request);
+  if (e.key === "y") { e.preventDefault(); answer(id, true, false); }
+  else if (e.key === "a") { e.preventDefault(); answer(id, true, true); }
+  else if (e.key === "n") { e.preventDefault(); answer(id, false, false); }
+});
+
+// ---------- events from the service ----------
+function handleEvent(event) {
+  if (state.buffering) { state.bufferedEvents.push(event); return; }
+  switch (event.type) {
+    case "turn_started":
+      state.busy = true; state.call = newCall(); setStatus("Thinking", true); updateControls(); break;
+    case "text_delta":
+      if (!state.call) state.call = newCall();
+      state.call.text += event.text;
+      setAnswer(state.call, state.call.text);
+      state.call.answer.classList.add("cursor");
+      scrollDown(); break;
+    case "reasoning_delta":
+      if (!state.call) state.call = newCall();
+      state.call.reasoning += event.text;
+      setReasoning(state.call, state.call.reasoning); break;
+    case "tool_call_started": {
+      if (state.call && state.call.answer) state.call.answer.classList.remove("cursor");
+      state.call = null;
+      state.steps.set(event.call_id, addStep(event.tool, event.arguments));
+      const [label, detail] = stepName(event.tool, event.arguments);
+      setStatus(`${label} ${shorten(detail, 40)}`, true); break;
+    }
+    case "tool_call_finished": {
+      const step = state.steps.get(event.call_id);
+      if (step) finishStep(step, event.is_error, event.output, event.is_error && event.output.startsWith("blocked: "));
+      setStatus("Thinking", true); break;
+    }
+    case "permission_requested": showApproval(event); break;
+    case "permission_resolved": hideApproval(); break;
+    case "plan_updated": {
+      const done = event.steps.filter((s) => s.status === "completed").length;
+      notice(`Plan: ${done}/${event.steps.length} steps done.`, false);
+      break;
+    }
+    case "session_renamed":
+      state.title = event.title;
+      loadSessions(); break;
+    case "model_changed":
+      setStatus(""); loadSessions(); break;
+    case "mode_changed":
+      notice(`Mode: ${event.mode}.`, false); break;
+    case "cost_updated":
+      state.cost = event.cost_usd || 0;
+      if (event.warning) notice(`This chat has spent ${money(state.cost)}${event.budget_usd ? ` of its ${money(event.budget_usd)} cap` : ""}.`, false);
+      showUsage();
+      break;
+    case "revert_committed":
+      notice("Rewound. Reloading the chat.", false); if (state.current) openChatNow(state.current).catch((e) => notice(e.message, true)); break;
+    case "model_call":
+      addTotals(state.turn, event);
+      if (state.call && state.call.answer) state.call.answer.classList.remove("cursor");
+      state.call = null; break;
+    case "turn_finished":
+      state.busy = false; state.call = null; state.steps.clear(); hideApproval();
+      column().querySelectorAll(".cursor").forEach((el) => el.classList.remove("cursor"));
+      // Finished runs of steps fold away, unless something in them went wrong.
+      if (state.turn) state.turn.querySelectorAll(".steps").forEach((g) => { if (!g.querySelector(".failed")) g.open = false; });
+      if (event.outcome === "failed") notice(event.message || "The reply failed.", true);
+      else if (event.outcome === "cancelled") notice("Stopped. Nothing else runs for this message.");
+      else if (event.outcome === "max_iterations") notice("Typic stopped because the task needed more steps than allowed. Ask it to carry on.");
+      setStatus(""); updateControls(); loadSessions();
+      {
+        // A queued message belongs to the chat it was written in, not whichever chat the
+        // user has since opened.
+        const index = state.queued.findIndex((item) => item.session === state.current);
+        if (index >= 0) {
+          const item = state.queued.splice(index, 1)[0];
+          state.turn = item.turn && item.turn.isConnected ? item.turn : startTurn(item.text, false);
+          if (state.turn) { const queued = state.turn.querySelector(".you .queued"); if (queued) queued.remove(); }
+          send(item.text, true, item);
+        }
+      }
+      break;
+  }
+}
+
+function updateControls() {
+  const hasText = $("input").value.trim().length > 0;
+  $("stop").hidden = !state.busy;
+  $("send").hidden = state.busy && !hasText;
+  $("send").disabled = !hasText;
+  $("send").title = state.busy ? "Send when this reply ends (Enter)" : "Send (Enter)";
+}
+
+// Resolves once the service is watching on this page's behalf. Until then a question Typic
+// asks would find nobody to ask, and the service would refuse the action without asking.
+function openStream(id, generation) {
+  if (state.source) state.source.close();
+  return new Promise((resolve) => {
+    const source = new EventSource(`/api/sessions/${id}/events`);
+    state.source = source;
+    let settled = false;
+    const done = (ready) => {
+      if (settled) return;
+      settled = true;
+      resolve(ready);
+    };
+    source.onopen = () => {
+      if (generation !== state.openGeneration || state.current !== id) {
+        source.close();
+        done(false);
+        return;
+      }
+      done(true);
+    };
+    setTimeout(() => {
+      if (settled) return;
+      source.close();
+      if (state.source === source) state.source = null;
+      done(false);
+    }, 4000);
+    source.onmessage = (e) => {
+      if (generation !== state.openGeneration || state.current !== id) {
+        source.close();
+        return;
+      }
+      handleEvent(JSON.parse(e.data));
+    };
+    source.onerror = () => {
+      if (generation === state.openGeneration) setStatus("Connection lost. Reopen the chat to continue.");
+      source.close();
+      if (state.source === source) state.source = null;
+      done(false);
+    };
+  });
+}
+
+// Opening a chat is a few requests; anything sent meanwhile waits for it to finish.
+function openChat(id) {
+  const promise = openChatNow(id);
+  state.opening = promise;
+  promise.finally(() => { if (state.opening === promise) state.opening = null; });
+  return promise;
+}
+async function openChatNow(id) {
+  // Close the old stream immediately. Waiting until the new chat is loaded lets the previous
+  // chat's events (including permission questions) mutate the new one.
+  if (state.source) { state.source.close(); state.source = null; }
+  const generation = ++state.openGeneration;
+  state.current = id;
+  state.streamReady = false;
+  state.busy = false; state.call = null; state.turn = null; state.steps.clear(); hideApproval();
+  state.lastInput = 0; state.cost = 0; resetFiles();
+  state.bufferedEvents = [];
+  state.buffering = true;
+  // Subscribe before reading history. History is a snapshot, so events that happen while it
+  // loads are buffered and replayed below instead of being lost.
+  const stream = openStream(id, generation);
+  closeDrawers();
+  // The list is polled; ask again so a chat that is working right now opens as working.
+  await loadSessions();
+  if (generation !== state.openGeneration) return;
+  const session = state.sessions.find((s) => s.id === id);
+  showChatHeading(session);
+  welcome("<p>Opening the chat…</p>");
+  renderSessions();
+  await loadModel(session);
+  if (generation !== state.openGeneration) return;
+  const { messages } = await api("GET", `/sessions/${id}/history`);
+  if (generation !== state.openGeneration) return;
+  column().innerHTML = "";
+  const results = new Map();
+  for (const m of messages) if (m.role === "tool") results.set(m.call_id, m);
+  for (const m of messages) {
+    if (m.role === "user") state.turn = startTurn(m.content, false);
+    else if (m.role === "assistant") {
+      const call = newCall();
+      if (m.reasoning) setReasoning(call, m.reasoning);
+      if (m.content) setAnswer(call, m.content);
+      for (const tool of m.tool_calls || []) {
+        const result = results.get(tool.id);
+        const step = addStep(tool.name, tool.arguments);
+        if (result) finishStep(step, result.is_error, result.content, result.is_error && result.content.startsWith("blocked: "));
+        else finishStep(step, false, "", false);
+      }
+      if (m.stats) addTotals(state.turn, m.stats);
+    }
+  }
+  column().querySelectorAll(".steps").forEach((g) => { if (!g.querySelector(".failed")) g.open = false; });
+  if (!messages.length) welcome(`<h2>What should Typic do?</h2><p>It works in <code>${escapeHtml(session ? place(session.workspace) : "this folder")}</code> and asks before it changes anything.</p>`);
+  state.call = null;
+  if (session && session.busy) {
+    // A reply is still running, perhaps waiting on a question; its events arrive from here
+    // on, and an open question is asked again as soon as the stream connects.
+    state.busy = true;
+    setStatus("Working", true);
+  }
+  showUsage();
+  scrollDown(true);
+  const ready = await stream;
+  if (generation !== state.openGeneration) return;
+  state.buffering = false;
+  const buffered = state.bufferedEvents;
+  state.bufferedEvents = [];
+  for (const event of buffered) handleEvent(event);
+  state.streamReady = ready;
+  if (!ready) notice("The live connection to this chat could not be opened. Reload the page to try again.", true);
+  updateControls();
+  $("input").focus({ preventScroll: true });
+}
+
+// ---------- the chat list ----------
+function chatButton(s, snippet) {
+  const li = document.createElement("li");
+  const b = document.createElement("button");
+  b.className = "chat" + (snippet ? " with-snippet" : "");
+  if (s.id === state.current) b.setAttribute("aria-current", "true");
+  const name = plainTitle(s.title) || folderName(s.workspace);
+  b.title = `${name}\n${place(s.workspace)}`;
+  if (snippet) b.innerHTML = `<span class="name"></span><span class="snippet"></span>`;
+  else b.innerHTML = `<span class="name"></span>${s.busy ? '<span class="spin" aria-label="working"></span>' : `<span class="side-note">${escapeHtml(ago(s.created_ms))}</span>`}`;
+  b.querySelector(".name").textContent = name;
+  if (snippet) b.querySelector(".snippet").textContent = snippet;
+  b.onclick = () => openChat(s.id).catch((e) => notice(e.message, true));
+  li.appendChild(b);
+  return li;
+}
+function renderSessions() {
+  if (state.searching) return;
+  const box = $("chats");
+  box.innerHTML = "";
+  $("list-label").textContent = "Recent";
+  for (const s of state.sessions) box.appendChild(chatButton(s));
+  if (!state.sessions.length) box.innerHTML = '<li class="list-note">No chats yet.</li>';
+  const current = state.sessions.find((s) => s.id === state.current);
+  if (current) showChatHeading(current);
+}
+async function loadSessions() {
+  try { const data = await api("GET", "/sessions"); state.sessions = data.sessions || []; renderSessions(); }
+  catch (e) { if (!state.sessions.length) $("chats").innerHTML = `<li class="list-note">Chats did not load: ${escapeHtml(e.message)}</li>`; }
+}
+function renderSearch(query, hits) {
+  const box = $("chats");
+  box.innerHTML = "";
+  $("list-label").textContent = `Chats that mention “${query}”`;
+  if (!hits.length) { box.innerHTML = `<li class="list-note">None found.<button id="clear-search">Show recent chats</button></li>`; $("clear-search").onclick = clearSearch; return; }
+  for (const h of hits) box.appendChild(chatButton({ id: h.session_id, title: h.title, workspace: h.workspace, created_ms: 0, busy: false }, h.snippet));
+}
+function clearSearch() { $("find").value = ""; state.searching = false; renderSessions(); }
+$("find").addEventListener("keydown", async (e) => {
+  if (e.key === "Escape") { clearSearch(); $("find").blur(); return; }
+  if (e.key !== "Enter") return;
+  const query = $("find").value.trim();
+  if (!query) { clearSearch(); return; }
+  $("chats").innerHTML = '<li class="list-note">Searching…</li>';
+  try { const data = await api("GET", `/search?q=${encodeURIComponent(query)}`); state.searching = true; renderSearch(query, data.hits || []); }
+  catch (err) { $("chats").innerHTML = `<li class="list-note">The search did not run: ${escapeHtml(err.message)}</li>`; }
+});
+$("find").addEventListener("search", () => { if (!$("find").value) clearSearch(); });
+
+// ---------- sending ----------
+async function newChat(workspace) {
+  const created = await api("POST", "/sessions", { workspace: workspace || null });
+  state.sessions.unshift(created.session);
+  state.searching = false;
+  await openChat(created.session.id);
+}
+async function send(text, fromQueue, item) {
+  if (state.opening) await state.opening.catch(() => {});
+  if (!state.current) await newChat(null);
+  if (!state.streamReady) {
+    if (fromQueue && item) state.queued.unshift(item);
+    else { $("input").value = text; autosize(); updateControls(); }
+    notice("The chat is still connecting. Your message was kept.", true);
+    return;
+  }
+  const attachments = fromQueue && item ? (item.attachments || []) : state.pendingAttachments.slice();
+  state.pendingAttachments = [];
+  if (state.busy && !fromQueue) {
+    const turn = startTurn(text, true);
+    state.queued.push({ session: state.current, text, turn, attachments });
+    return;
+  }
+  if (fromQueue) {
+    state.turn = item && item.turn && item.turn.isConnected ? item.turn : startTurn(text, false);
+  } else state.turn = startTurn(text, false);
+  state.busy = true; updateControls(); setStatus("Sending", true);
+  try { await api("POST", `/sessions/${state.current}/messages`, { text, attachments }); }
+  catch (e) {
+    state.busy = false; updateControls(); setStatus("");
+    notice(`The message was not sent: ${e.message}. It is back in the box.`, true);
+    $("input").value = text; autosize();
+    if (fromQueue) {
+      // Keep it visibly queued rather than pretending it was sent.
+      state.queued.unshift({ session: state.current, text, turn: state.turn, attachments });
+      const bubble = state.turn && state.turn.querySelector(".you");
+      if (bubble && !bubble.querySelector(".queued")) {
+        const mark = document.createElement("span"); mark.className = "queued"; mark.textContent = "Sends when the reply ends";
+        bubble.appendChild(mark);
+      }
+    }
+  }
+}
+function autosize() { const i = $("input"); i.style.height = "auto"; i.style.height = Math.min(i.scrollHeight, 224) + "px"; }
+$("input").addEventListener("input", () => { autosize(); updateControls(); });
+$("attach").onclick = () => $("files").click();
+$("files").onchange = async () => {
+  const files = Array.from($("files").files || []);
+  $("files").value = "";
+  for (const file of files) {
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",", 2)[1] || "");
+        reader.onerror = () => reject(new Error("the file could not be read"));
+        reader.readAsDataURL(file);
+      });
+      const saved = await api("POST", `/sessions/${state.current}/attachments`, { name: file.name, data });
+      state.pendingAttachments.push(saved.path);
+      notice(`Attached ${file.name}.`, false);
+    } catch (e) { notice(`Could not attach ${file.name}: ${e.message}`, true); }
+  }
+};
+$("send").onclick = () => {
+  const text = $("input").value.trim();
+  if (!text) { $("input").focus(); return; }
+  $("input").value = ""; autosize(); updateControls();
+  send(text, false).catch((e) => notice(e.message, true));
+};
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("send").onclick(); }
+  if (e.key === "Escape" && state.busy) { e.preventDefault(); $("stop").onclick(); }
+});
+$("stop").onclick = () => { setStatus("Stopping", true); api("POST", `/sessions/${state.current}/cancel`).catch((e) => notice(e.message, true)); };
+$("new").onclick = () => newChat(state.session ? state.session.workspace : null).catch((e) => notice(`No chat was started: ${e.message}`, true));
+$("new-elsewhere").onclick = () => {
+  const form = $("folder-form");
+  form.hidden = !form.hidden;
+  $("new-elsewhere").setAttribute("aria-expanded", String(!form.hidden));
+  if (!form.hidden) $("folder").focus();
+};
+$("folder").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { $("folder-form").hidden = true; $("new-elsewhere").setAttribute("aria-expanded", "false"); return; }
+  if (e.key !== "Enter") return;
+  const folder = $("folder").value.trim();
+  if (!folder) return;
+  newChat(folder).then(() => { $("folder").value = ""; $("folder-form").hidden = true; }).catch((err) => notice(`No chat was started in ${folder}: ${err.message}`, true));
+});
+$("undo").onclick = async () => {
+  if (!state.current) return;
+  try {
+    const result = await api("POST", `/sessions/${state.current}/undo`);
+    notice(result.path ? `Took back the last change to ${result.path}.` : "There is no file change to take back.");
+  } catch (e) { notice(`Nothing was undone: ${e.message}`, true); }
+};
+$("forget").onclick = async () => {
+  if (!state.current) return;
+  try { await api("POST", `/sessions/${state.current}/forget`); notice("Approvals for this folder are forgotten. Typic will ask again."); }
+  catch (e) { notice(e.message, true); }
+};
+
+// ---------- network ----------
+let shownNetwork = null;
+function showSandbox(text) {
+  const mode = /network (\w+)/.exec(text || "");
+  const name = mode ? mode[1] : "";
+  document.querySelectorAll('input[name="network"]').forEach((r) => { r.checked = r.value === name; r.disabled = !name; });
+  shownNetwork = name;
+  $("sandbox-text").textContent = name ? "Commands run in a sandbox in this folder" : "Commands are off: bubblewrap is not installed";
+  const note = $("network-note");
+  note.className = "info-note" + (name === "full" ? " risky" : "");
+  note.textContent = !name ? "" : name === "off" ? "No network for commands." : name === "trusted" ? "Package registries, code forges and documentation only." : "Any address. The folder limit still holds.";
+}
+document.querySelectorAll('input[name="network"]').forEach((radio) => radio.addEventListener("change", async (e) => {
+  const mode = e.target.value;
+  try {
+    const result = await api("POST", "/network", { mode });
+    showSandbox(result.sandbox);
+    notice(mode === "full" ? "Commands may now reach any address. The folder limit still holds." : mode === "trusted" ? "Commands may now reach only trusted hosts." : "Commands have no network now.");
+  } catch (err) { showSandbox(`network ${shownNetwork}`); notice(`The network setting did not change: ${err.message}`, true); }
+}));
+
+// ---------- panels ----------
+const wide = () => window.matchMedia("(min-width: 1440px)").matches;
+const medium = () => window.matchMedia("(min-width: 900px)").matches;
+function remember(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
+function recall(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
+function closeDrawers() { document.body.classList.remove("side-open", "info-open"); syncButtons(); }
+function syncButtons() {
+  const sideShown = medium() ? !document.body.classList.contains("side-closed") : document.body.classList.contains("side-open");
+  const infoShown = wide() ? !document.body.classList.contains("info-closed") : document.body.classList.contains("info-open");
+  $("open-chats").setAttribute("aria-expanded", String(sideShown));
+  $("open-chats").hidden = sideShown && medium();
+  $("open-info").setAttribute("aria-expanded", String(infoShown));
+  $("open-info").hidden = infoShown && wide();
+}
+function toggleSide(show) {
+  if (medium()) { document.body.classList.toggle("side-closed", !show); remember("typic-side", show ? "open" : "closed"); }
+  else { document.body.classList.toggle("side-open", show); if (show) $("find").focus(); }
+  syncButtons();
+}
+function toggleInfo(show) {
+  if (wide()) { document.body.classList.toggle("info-closed", !show); remember("typic-info", show ? "open" : "closed"); }
+  else document.body.classList.toggle("info-open", show);
+  syncButtons();
+}
+$("open-chats").onclick = () => toggleSide(true);
+$("close-side").onclick = () => toggleSide(false);
+$("open-info").onclick = () => toggleInfo(true);
+$("close-info").onclick = () => toggleInfo(false);
+$("scrim").onclick = closeDrawers;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.matches(".side-open, .info-open")) { closeDrawers(); $("input").focus(); } });
+window.addEventListener("resize", syncButtons);
+if (recall("typic-side") === "closed") document.body.classList.add("side-closed");
+if (recall("typic-info") === "closed") document.body.classList.add("info-closed");
+syncButtons();
+
+// ---------- start ----------
+(async () => {
+  try {
+    const status = await api("GET", "/status");
+    showSandbox(status.sandbox);
+    await loadSessions();
+    setInterval(loadSessions, 8000);
+    if (state.sessions.length) await openChat(state.sessions[0].id);
+    else { welcome('<h2>What should Typic do?</h2><p>Start a chat in the folder Typic was started from.</p><button id="first-chat">New chat</button>'); $("first-chat").onclick = () => $("new").onclick(); }
+  } catch (e) {
+    welcome(`<h2>Typic did not answer</h2><p>${escapeHtml(e.message)}. Check that <code>typic web</code> is still running, then reload this page.</p>`);
+  }
+})();
+updateControls();
+</script>
+</body>
+</html>

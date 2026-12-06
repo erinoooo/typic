@@ -1,0 +1,1082 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "client": {
+    "$defs": {
+      "Attachment": {
+        "description": "A file attached to a user message, named by its path inside the workspace.",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A request from a client. `id` is chosen by the client and echoed in the response.",
+    "oneOf": [
+      {
+        "description": "Must be the first request on a connection.",
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "method": {
+            "const": "hello",
+            "type": "string"
+          },
+          "protocol_version": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "protocol_version",
+          "client"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Service-wide information: versions, providers, tools, sandbox, load.",
+        "properties": {
+          "method": {
+            "const": "status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "method": {
+            "const": "list_sessions",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Starts a chat. `workspace` is the folder the chat's file and command tools are confined\nto; it defaults to the service's default folder and must exist.",
+        "properties": {
+          "method": {
+            "const": "create_session",
+            "type": "string"
+          },
+          "model": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspace": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "method": {
+            "const": "get_session",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Returns a page of history. Fails with `busy` while a turn is writing to the session.",
+        "properties": {
+          "limit": {
+            "default": null,
+            "description": "Most messages to return. The service may return fewer to bound frame size.",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "method": {
+            "const": "get_history",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Index of the first message to return. Default 0.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "method": {
+            "const": "delete_session",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Takes back the most recent file change made in the chat. Refused while a turn runs.",
+        "properties": {
+          "method": {
+            "const": "undo",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Finds chats whose messages contain `query`, ignoring case.",
+        "properties": {
+          "method": {
+            "const": "search_chats",
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "query"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Changes what commands may reach on the network: `off`, `trusted` or `full`.",
+        "properties": {
+          "method": {
+            "const": "set_network",
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "mode"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Forgets the approvals given for the folder of a chat (\"always\").",
+        "properties": {
+          "method": {
+            "const": "forget_approvals",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Starts receiving `event` frames for the session on this connection.",
+        "properties": {
+          "method": {
+            "const": "subscribe",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "method": {
+            "const": "unsubscribe",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Starts a turn. The response confirms acceptance; progress arrives as events.",
+        "properties": {
+          "attachments": {
+            "default": [],
+            "description": "Files inside the workspace to attach to this message, by path.",
+            "items": {
+              "$ref": "#/$defs/Attachment"
+            },
+            "type": "array"
+          },
+          "method": {
+            "const": "send_message",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id",
+          "text"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Renames a chat. The new title is persisted and broadcast to every client.",
+        "properties": {
+          "method": {
+            "const": "rename_session",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id",
+          "title"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Switches a chat to another configured provider/model without losing its history.",
+        "properties": {
+          "method": {
+            "const": "set_session_model",
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id",
+          "provider",
+          "model"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Changes what a chat is allowed to do: `build`, `plan` or `review`.",
+        "properties": {
+          "method": {
+            "const": "set_session_mode",
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id",
+          "mode"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Copies a chat's history into a new session. The original is untouched.",
+        "properties": {
+          "method": {
+            "const": "fork_session",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "title": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Takes a chat back to a previous turn. With no `message_index`, the most recent turn is\nremoved. `files` also restores file changes made since that turn.",
+        "properties": {
+          "files": {
+            "default": true,
+            "type": "boolean"
+          },
+          "message_index": {
+            "default": null,
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "method": {
+            "const": "rewind_session",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Returns the uncommitted Git diff for the chat's folder, bounded.",
+        "properties": {
+          "method": {
+            "const": "diff",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Summarises the conversation now, regardless of the automatic threshold.",
+        "properties": {
+          "method": {
+            "const": "compact_session",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Returns structured tool/approval records for a chat, newest first.",
+        "properties": {
+          "limit": {
+            "default": null,
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "method": {
+            "const": "audit",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Returns the ordered permission rules currently in force.",
+        "properties": {
+          "method": {
+            "const": "rules",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Restores the messages and files removed by the most recent rewind.",
+        "properties": {
+          "method": {
+            "const": "redo_session",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Requests cancellation of the session's active turn, if any.",
+        "properties": {
+          "method": {
+            "const": "cancel",
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Answers a `permission_requested` event. With `remember`, an approval also covers later\nactions of the same capability in this session.",
+        "properties": {
+          "allow": {
+            "type": "boolean"
+          },
+          "method": {
+            "const": "permission_reply",
+            "type": "string"
+          },
+          "remember": {
+            "default": false,
+            "type": "boolean"
+          },
+          "request_id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "session_id",
+          "request_id",
+          "allow"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Stops the service after the reply has been sent. Sessions are saved as they go.",
+        "properties": {
+          "method": {
+            "const": "shutdown",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      }
+    ],
+    "properties": {
+      "id": {
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "title": "ClientFrame",
+    "type": "object"
+  },
+  "server": {
+    "$defs": {
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "PlanStep": {
+        "description": "One step in the plan the agent maintains for a task.",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "status"
+        ],
+        "type": "object"
+      },
+      "SessionEvent": {
+        "description": "Activity within a session, as observed by clients.",
+        "oneOf": [
+          {
+            "properties": {
+              "type": {
+                "const": "turn_started",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Part of the answer.",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "type": {
+                "const": "text_delta",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Part of the model's reasoning, when the model exposes it.",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "type": {
+                "const": "reasoning_delta",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "arguments": {
+                "description": "Previewed when long.",
+                "type": "string"
+              },
+              "call_id": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "type": {
+                "const": "tool_call_started",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "call_id",
+              "tool",
+              "arguments"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "`output` is previewed when long. A refused call has an `output` that starts with\n`blocked: ` and never reached the approval step.",
+            "properties": {
+              "call_id": {
+                "type": "string"
+              },
+              "is_error": {
+                "type": "boolean"
+              },
+              "output": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "type": {
+                "const": "tool_call_finished",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "call_id",
+              "tool",
+              "is_error",
+              "output"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "call_id": {
+                "type": "string"
+              },
+              "capability": {
+                "type": "string"
+              },
+              "preview": {
+                "description": "What the call would change, when the tool can show it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "request_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "type": {
+                "const": "permission_requested",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "request_id",
+              "call_id",
+              "tool",
+              "capability",
+              "summary"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "allowed": {
+                "type": "boolean"
+              },
+              "request_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": {
+                "const": "permission_resolved",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "request_id",
+              "allowed"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The agent's current task plan, updated as it works.",
+            "properties": {
+              "steps": {
+                "items": {
+                  "$ref": "#/$defs/PlanStep"
+                },
+                "type": "array"
+              },
+              "type": {
+                "const": "plan_updated",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "steps"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A chat was renamed, possibly by another client.",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "const": "session_renamed",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "title"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The model used by this chat changed.",
+            "properties": {
+              "model": {
+                "type": "string"
+              },
+              "provider": {
+                "type": "string"
+              },
+              "type": {
+                "const": "model_changed",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "provider",
+              "model"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The chat's behaviour mode changed.",
+            "properties": {
+              "mode": {
+                "type": "string"
+              },
+              "type": {
+                "const": "mode_changed",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "mode"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A rewind restored files and/or removed messages.",
+            "properties": {
+              "files": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "to_message": {
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": {
+                "const": "revert_committed",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "to_message",
+              "files"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A redo restored the messages and files removed by a rewind.",
+            "properties": {
+              "files": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "restored_messages": {
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": {
+                "const": "redo_committed",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "restored_messages",
+              "files"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The chat's running cost changed.",
+            "properties": {
+              "budget_usd": {
+                "format": "double",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cost_usd": {
+                "format": "double",
+                "type": "number"
+              },
+              "type": {
+                "const": "cost_updated",
+                "type": "string"
+              },
+              "warning": {
+                "description": "True when the chat crossed 80% of its budget.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "cost_usd",
+              "warning"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Timing and token counts for one model response. Sent once per response.",
+            "properties": {
+              "estimated": {
+                "description": "True when the token counts are estimates rather than the provider's own figures.",
+                "type": "boolean"
+              },
+              "input_tokens": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "output_tokens": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total_ms": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "ttft_ms": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "type": {
+                "const": "model_call",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "total_ms",
+              "input_tokens",
+              "output_tokens",
+              "estimated"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "`outcome` is one of `completed`, `cancelled`, `max_iterations`, `failed`.",
+            "properties": {
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "outcome": {
+                "type": "string"
+              },
+              "type": {
+                "const": "turn_finished",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "outcome"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Frames sent by the service.",
+    "oneOf": [
+      {
+        "description": "Reply to the request with the same `id`. Exactly one of `result` / `error` is set.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "result": true,
+          "type": {
+            "const": "response",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Session activity. `seq` increases with each event the service produces for the session.\nIt is not a global counter, so clients should not assume where it starts.",
+        "properties": {
+          "event": {
+            "$ref": "#/$defs/SessionEvent"
+          },
+          "seq": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "type": {
+            "const": "event",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "session_id",
+          "seq",
+          "event"
+        ],
+        "type": "object"
+      }
+    ],
+    "title": "ServerFrame"
+  },
+  "title": "Typic protocol v1"
+}

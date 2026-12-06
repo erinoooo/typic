@@ -1,0 +1,36 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/typic-protocol",
+    "crates/typic-core",
+    "crates/typic-providers",
+    "crates/typic-service",
+    "crates/typic-cli",
+]
+
+[workspace.package]
+version = "0.4.1"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+thiserror = "2"
+ureq = "3"
+libc = "0.2"
+ratatui = "0.30"
+
+typic-protocol = { path = "crates/typic-protocol" }
+typic-core = { path = "crates/typic-core" }
+typic-providers = { path = "crates/typic-providers" }
+typic-service = { path = "crates/typic-service" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = "symbols"
+panic = "unwind"

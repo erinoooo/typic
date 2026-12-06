@@ -1,0 +1,150 @@
+# Advanced settings for Typic. Most people never need this file: `typic setup` writes
+# the model choice for you. Copy this to ~/.config/typic/config.toml to change more.
+# Every key is optional; the values shown are the defaults.
+#
+# Unknown keys at the top of this file are reported as errors, so typos are caught.
+
+# Provider used for new chats. Default: the first provider listed below.
+default_provider = "demo"
+
+# Folder for chats that do not name one. Default: your home folder.
+# workspace = "/home/you/projects"
+
+# Replaces Typic's built-in instructions for every new chat.
+# system_prompt = "You are a careful coding assistant."
+
+# Where chats are stored. Default: ~/.local/share/typic
+# data_dir = "/home/you/.local/share/typic"
+
+# Where the service listens. Default: see docs/protocol.md. Usually leave this alone.
+# socket = "/run/user/1000/typic/typic.sock"
+
+max_concurrent_turns = 4       # replies running at once, across all chats
+max_connections = 32           # simultaneous connections to the service
+max_iterations = 25            # model round-trips allowed for one request
+max_tool_output_bytes = 32768  # longer tool output is shortened in the chat history
+context_budget_bytes = 524288  # roughly how much chat history is sent to the model
+permission_timeout_secs = 300  # an unanswered approval question is treated as "no"
+# max_cost_usd = 5.0           # stop starting new turns in a chat after this much spend
+
+# Built-in abilities to enable. Default: all of them.
+# tools = ["read_file", "list_dir", "write_file", "edit_file", "apply_patch", "grep", "glob", "update_plan", "task", "exec"]
+
+# Commands run in a sandbox that can only see the chat's folder and the system programs.
+# It uses bubblewrap (the `bwrap` program). Without bubblewrap, commands are switched off
+# and the chat says so.
+[sandbox]
+enabled = true    # false switches commands off entirely
+# What commands may reach on the network, set with `typic network`:
+#   "off"     nothing at all (the default)
+#   "trusted" only the hosts in allowed_hosts, on ports 80 and 443, through a filter
+#   "full"    the network as any program on this computer has it
+network = "off"
+# The hosts "trusted" allows. Subdomains are included, so "github.com" covers
+# api.github.com. Left out, a built-in list of package registries, code forges and
+# language documentation is used. A list you write replaces that one.
+# allowed_hosts = ["pypi.org", "github.com", "docs.rs"]
+
+[permissions]
+# "allow" (no question), "ask" (you are asked), or "deny" (never).
+fs_read = "allow"   # reading files and listing folders
+fs_write = "ask"    # creating or changing files
+exec = "ask"        # running commands
+
+# Ordered exceptions. The last matching rule wins. `action` is a tool name, a capability
+# (`fs_read`, `fs_write`, `exec`) or `*`; `resource` is a glob over the path or command.
+# [[permissions.rules]]
+# action = "exec"
+# resource = "cargo test*"
+# effect = "allow"
+# [[permissions.rules]]
+# action = "exec"
+# resource = "git push*"
+# effect = "deny"
+
+# Offline demo: replies are fake, and "tool:<name> <json>" runs a tool. Useful for trying
+# the approvals without an AI.
+[providers.demo]
+kind = "echo"
+
+# An OpenAI-style service. `typic setup` writes one of these for you.
+# [providers.openai]
+# kind = "openai_compatible"
+# base_url = "https://api.openai.com/v1"
+# default_model = "gpt-4o-mini"
+# context_window = 128000   # the model's context size in tokens; the chat then shows how full it is
+# input_price = 0.15        # price per million input tokens, used for the cost display
+# output_price = 0.60       # price per million output tokens
+# api_key_file = "/home/you/.config/typic/keys/openai.key"   # keep keys in their own file
+# api_key_env = "OPENAI_API_KEY"                              # or the name of an environment variable
+# Extra headers, for a service that needs more than a bearer token. OpenCode Go's
+# x-opencode-session is added automatically from the chat id.
+# headers = { "x-custom-header" = "value" }
+# connect_timeout_secs = 10
+# request_timeout_secs = 300   # bounds one whole reply, including streaming
+# max_retries = 2              # retried only if no text has reached you yet
+
+# A local model through Ollama.
+# [providers.ollama]
+# kind = "openai_compatible"
+# base_url = "http://localhost:11434/v1"
+# default_model = "llama3.2"
+
+# Anthropic's own API, with Claude models. The key comes from its file or an environment variable.
+# [providers.claude]
+# kind = "anthropic"
+# default_model = "claude-sonnet-5-5"
+# api_key_env = "ANTHROPIC_API_KEY"
+# context_window = 200000
+# max_output_tokens = 64000   # the model's reply limit; typic setup fills it from models.dev
+
+# Model Context Protocol servers. Each one's tools are offered to the assistant as
+# mcp__<name>__<tool>, and need the `exec` permission. A server starts for each call and stops
+# when the answer is in, so put only servers that do not need to keep state here.
+# Servers get a minimal environment, not Typic's keys: pass_env forwards selected variables,
+# and [mcp.<name>.env] gives values explicitly.
+# [mcp.files]
+# command = ["npx", "-y", "@modelcontextprotocol/server-filesystem", "/home/you/notes"]
+# timeout_secs = 60
+# pass_env = ["GITHUB_TOKEN"]
+# [mcp.files.env]
+# SOME_SETTING = "value"
+
+# Lifecycle hooks. They are trusted shell commands from this file only. The event is passed in
+# TYPIC_EVENT, and a JSON payload arrives on stdin. `pre_tool` is a policy boundary: a non-zero
+# exit blocks the call and stderr is shown to the assistant. Hooks run in the chat's folder.
+# [[hooks.pre_tool]]
+# command = "case \"$TYPIC_EVENT\" in pre_tool) echo 'no force-push' >&2; exit 2;; esac"
+# timeout_secs = 10
+# [[hooks.session_start]]
+# command = "echo started >> \"$TYPIC_WORKSPACE/.typic-hooks.log\""
+# A remote MCP server over Streamable HTTP. HTTPS (or loopback HTTP) is required when headers
+# are set, so a token is never sent in clear text. Resources and prompts are not used yet.
+# [mcp.remote]
+# url = "https://mcp.example.com/mcp"
+# protocol = "2026"   # stateless 2026-07-28; omit for the legacy handshake
+# headers = { Authorization = "Bearer ..." }
+# timeout_secs = 60
+
+# Interface preferences (read by the TUI; the service ignores them).
+# [ui]
+# theme = "default"   # default, light, nord, or mono
+
+# Remap actions. Unknown actions or key specs are ignored with a message.
+# [keys]
+# palette = "ctrl+k"
+# help = "f1"
+# verbose = "f2"
+# expand = "ctrl+t"
+# sessions = "ctrl+o"
+# mode = "shift+tab"
+# editor = "ctrl+g"
+# new = "ctrl+n"
+# model = "ctrl+l"
+
+# Language servers for the `diagnostics` tool. Servers are started for one request and stopped.
+# Without a section, rust-analyzer, pyright-langserver, typescript-language-server, or gopls
+# are used when they are on PATH.
+# [lsp.rust]
+# command = ["rust-analyzer"]
+# extensions = ["rs"]
