@@ -60,7 +60,7 @@ curl -fsSL https://raw.githubusercontent.com/erinoooo/typic/main/install.sh | sh
 ```
 
 It installs the latest release to `~/.local/bin/typic` and verifies the published checksum.
-Set `TYPIC_INSTALL_DIR=/some/dir` to install elsewhere, or `TYPIC_VERSION=0.6.0` to pin a
+Set `TYPIC_INSTALL_DIR=/some/dir` to install elsewhere, or `TYPIC_VERSION=0.6.1` to pin a
 release.
 
 Or download the tarball yourself:

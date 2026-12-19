@@ -27,13 +27,21 @@ The wordmark is lowercase, followed by a block cursor. The cursor is the only gr
 it means the prompt is ready. Keep the cursor attached to the name; it is not a separate icon
 that floats beside it.
 
-The favicon is a lowercase `t` and the cursor on an ink tile
-([`../assets/favicon.svg`](../assets/favicon.svg)).
+For square spaces — favicon, avatar, social icon — the compact mark is a prompt chevron and
+the cursor:
 
-- Keep the wordmark on one line.
+```text
+›▌
+```
+
+It echoes the `›` at the start of the message box and means the same thing: ready. Do not turn
+the wordmark into a letter icon; an isolated `t` reads as a cross. The favicon uses the compact
+mark on an ink tile ([`../assets/favicon.svg`](../assets/favicon.svg)).
+
+- Keep the wordmark on one line; keep the compact mark on one line.
 - Clear space: one cursor width on every side.
-- Minimum width: 64 px for the full wordmark. Below that, use the favicon.
-- Do not add a gradient, shadow, outline, or a second symbol.
+- Minimum width: 64 px for the full wordmark; 16 px for the compact mark.
+- Do not add a gradient, shadow, outline, or another symbol.
 - Do not set the wordmark in title case or all caps.
 
 ## Colour
@@ -89,7 +97,7 @@ Avoid:
 | [`../assets/banner-light.svg`](../assets/banner-light.svg) | README banner, light |
 | [`../assets/social-preview.svg`](../assets/social-preview.svg) | social card source |
 | [`../assets/social-preview.png`](../assets/social-preview.png) | GitHub social preview (1280×640) |
-| [`../assets/favicon.svg`](../assets/favicon.svg) | favicon source; the web UI inlines it |
+| [`../assets/favicon.svg`](../assets/favicon.svg) | compact mark; favicon source, inlined by the web UI |
 
 The social preview is uploaded in the repository’s **Settings → Social preview**; GitHub has no
 API for it.

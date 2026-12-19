@@ -3,6 +3,13 @@
 All notable changes to Typic. Versions follow semantic versioning while the project is pre-1.0:
 new features bump the minor version, fixes bump the patch version.
 
+## 0.6.1
+
+### Fixed
+
+- The favicon used a standalone lowercase `t`, which read as a cross. The compact mark is now
+  a prompt chevron and cursor (`›▌`), matching the message box. The wordmark is unchanged.
+
 ## 0.6.0
 
 ### Added
